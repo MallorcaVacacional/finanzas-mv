@@ -1,0 +1,399 @@
+<style>
+.mv{display:grid;gap:var(--cds-gap-xl);font-family:var(--font-anthropic-sans);color:var(--color-fg);min-width:0}
+.mv *{box-sizing:border-box}
+.mv-head{display:flex;flex-wrap:wrap;gap:var(--cds-gap-md);align-items:flex-end;justify-content:space-between}
+.mv-head>div{min-width:0}
+.mv-eyebrow{font-size:var(--cds-font-size-caption);letter-spacing:.08em;text-transform:uppercase;color:var(--color-fg-muted);margin:0 0 4px}
+.mv-title{font-family:var(--font-anthropic-serif);font-weight:400;font-size:clamp(26px,5vw,38px);line-height:1.1;margin:0}
+.mv-lede{margin:8px 0 0;color:var(--color-fg-muted);font-size:var(--cds-font-size-body);max-width:60ch}
+.mv-lede b{color:var(--color-fg);font-weight:600;font-variant-numeric:tabular-nums}
+.mv-pick{display:flex;flex-direction:column;gap:4px;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.mv-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);min-width:0}
+.mv-hero{background:linear-gradient(135deg,color-mix(in srgb,var(--color-ok) 13%,var(--color-panel)),var(--color-panel) 70%);display:grid;gap:var(--cds-gap-lg);grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+@media (max-width:640px){.mv-hero{grid-template-columns:minmax(0,1fr)}}
+.mv-label{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin:0 0 4px}
+.mv-big{font-family:var(--font-anthropic-serif);font-weight:400;font-size:clamp(38px,9vw,60px);line-height:1;font-variant-numeric:tabular-nums;margin:0;min-height:1em}
+.mv-msg{margin:var(--cds-gap-sm) 0 0;color:var(--color-fg-muted);font-size:var(--cds-font-size-body)}
+.mv-sync{margin:var(--cds-gap-md) 0 0;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.mv-calc{display:grid;gap:8px;align-content:start}
+.mv-line{display:flex;justify-content:space-between;gap:12px;font-size:var(--cds-font-size-body);font-variant-numeric:tabular-nums;border-bottom:1px dashed var(--color-border-line);padding-bottom:6px}
+.mv-line span:first-child{color:var(--color-fg-muted)}
+.mv-line.is-total{border-bottom:0;font-weight:600}
+.mv-bar{display:flex;height:12px;border-radius:99px;overflow:hidden;background:color-mix(in srgb,var(--color-fg) 8%,transparent);margin-top:var(--cds-gap-sm)}
+.mv-bar i{display:block;height:100%}
+.mv-bar .s-ok{background:var(--color-ok)}
+.mv-bar .s-warn{background:var(--color-warn)}
+.mv-bar .s-bad{background:repeating-linear-gradient(45deg,var(--color-bad),var(--color-bad) 4px,color-mix(in srgb,var(--color-bad) 55%,transparent) 4px,color-mix(in srgb,var(--color-bad) 55%,transparent) 8px)}
+.mv-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin-top:8px}
+.mv-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.mv-sec{display:grid;gap:var(--cds-gap-md);min-width:0}
+.mv-h{font-size:var(--cds-font-size-heading);font-weight:600;margin:0}
+.mv-sub{margin:2px 0 0;color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+.mv-kpis{display:grid;gap:var(--cds-gap-md);grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.mv-kpi{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-md) var(--cds-pad-lg);min-width:0;border-top:3px solid var(--k,var(--color-border-line))}
+.mv-kpi.k-res{background:color-mix(in srgb,var(--color-ok) 9%,var(--color-panel))}
+.mv-kv{font-family:var(--font-anthropic-serif);font-weight:400;font-size:clamp(22px,4.4vw,30px);font-variant-numeric:tabular-nums;line-height:1.15;min-height:1.15em;overflow-wrap:anywhere}
+.mv-neg{color:var(--color-bad)}
+.mv-ks{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin-top:4px}
+.mv-chart{position:relative;min-height:300px;min-width:0}
+.mv-chart svg{display:block;max-width:100%}
+.mv-chart .lg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin-bottom:8px}
+.mv-chart .lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.mv-chart .lg i.ln{height:3px;border-radius:2px;vertical-align:middle}
+.mv-tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover,var(--color-panel));border:1px solid var(--cds-border,var(--color-border-line));box-shadow:var(--cds-shadow-popover,0 4px 16px rgba(0,0,0,.15));border-radius:8px;padding:8px 10px;font-size:var(--cds-font-size-caption);color:var(--cds-text-secondary,var(--color-fg));font-variant-numeric:tabular-nums;white-space:nowrap;z-index:2}
+.mv-tip b{color:var(--color-fg)}
+.mv-cats{display:grid;gap:10px;min-height:120px}
+.mv-cat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;font-size:var(--cds-font-size-body)}
+.mv-cat .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-cat .vl{font-variant-numeric:tabular-nums;color:var(--color-fg-muted)}
+.mv-cat .tr{grid-column:1/-1;height:8px;border-radius:99px;background:color-mix(in srgb,var(--color-fg) 8%,transparent);overflow:hidden}
+.mv-cat .tr i{display:block;height:100%;border-radius:99px}
+.mv-wrap{overflow-x:auto;min-width:0}
+.mv-t{width:100%;border-collapse:collapse;font-size:var(--cds-font-size-body);font-variant-numeric:tabular-nums}
+.mv-t th{text-align:left;font-weight:500;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);padding:8px 10px;border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+.mv-t td{padding:8px 10px;border-bottom:1px solid var(--color-border-line);vertical-align:top}
+.mv-t .r{text-align:right}
+.mv-t td.d{min-width:220px;overflow-wrap:anywhere}
+.mv-chip{display:inline-block;font-size:var(--cds-font-size-caption);padding:1px 8px;border-radius:99px;background:color-mix(in srgb,var(--color-fg) 8%,transparent);white-space:nowrap}
+.mv-chip.warn{background:color-mix(in srgb,var(--color-warn) 22%,transparent)}
+.mv-empty{color:var(--color-fg-muted);font-size:var(--cds-font-size-body);padding:12px 4px}
+.mv-note{background:color-mix(in srgb,var(--color-warn) 12%,var(--color-panel));border:1px solid color-mix(in srgb,var(--color-warn) 35%,var(--color-border-line));border-radius:var(--cds-radius);padding:10px 14px;font-size:var(--cds-font-size-body);margin:0}
+.mv-foot{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.mv-foot summary{cursor:pointer;font-weight:500}
+.mv-foot p{margin:6px 0}
+.mv-esc{display:grid;gap:var(--cds-gap-md);grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.mv-ec{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);border-top:4px solid var(--k,var(--color-border-line));min-width:0}
+.mv-ec h3{margin:0 0 6px;font-size:var(--cds-font-size-heading);font-weight:600}
+.mv-ec .vs{font-size:var(--cds-font-size-caption);margin-top:6px;color:var(--color-fg-muted)}
+.mv-ec .vs b{font-variant-numeric:tabular-nums}
+.mv-ok{color:var(--color-ok)}
+.mv{grid-template-columns:200px minmax(0,1fr);column-gap:var(--cds-gap-xl);align-items:start}
+.mv>.mv-head{grid-column:2;grid-row:1}
+.mv>.mv-main{grid-column:2;grid-row:2;display:grid;gap:var(--cds-gap-xl);min-width:0}
+.mv-tabs{display:flex;flex-direction:column;gap:6px;grid-column:1;grid-row:1 / span 2;position:sticky;top:12px;align-self:start;padding:10px;border:1px solid var(--color-border-line);border-radius:16px;background:var(--color-panel)}
+.mv-tabs::before{content:"Menú";font-size:var(--cds-font-size-caption);letter-spacing:.08em;text-transform:uppercase;color:var(--color-fg-muted);padding:2px 8px 6px}
+.mv-tabs .mv-tab{width:100%;text-align:left;border-radius:10px;padding:10px 12px}
+@media (max-width:760px){.mv{grid-template-columns:minmax(0,1fr)}.mv>.mv-head,.mv>.mv-main{grid-column:1}.mv>.mv-head{grid-row:1}.mv-tabs{grid-column:1;grid-row:2;flex-direction:row;flex-wrap:wrap;position:static}.mv-tabs::before{display:none}.mv-tabs .mv-tab{width:auto;border-radius:99px}.mv>.mv-main{grid-row:3}}
+.mv-tab{font:inherit;font-size:var(--cds-font-size-body);padding:8px 18px;border-radius:99px;border:1px solid var(--color-border-line);background:var(--color-panel);color:var(--color-fg);cursor:pointer}
+.pv-neg-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:var(--cds-gap-md)}
+.pv-neg-b{font:inherit;font-size:var(--cds-font-size-body);padding:8px 16px;border-radius:99px;border:1px solid var(--color-border-line);background:var(--color-panel);color:var(--color-fg);cursor:pointer}
+.pv-neg-b[aria-pressed="true"]{background:var(--color-fg);color:var(--color-bg);border-color:var(--color-fg)}
+.pv-neg-note{margin:var(--cds-gap-md) 0 0;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.mv-tab[aria-pressed="true"]{background:var(--color-fg);color:var(--color-bg);border-color:var(--color-fg)}
+.mv-subnav{display:flex;flex-direction:column;gap:6px;margin:0 0 4px 12px;padding-left:8px;border-left:2px solid var(--color-border-line)}
+.mv-subnav .mv-tab{font-size:var(--cds-font-size-caption);padding:8px 12px}
+@media (max-width:760px){.mv-subnav{display:contents}}
+.mv-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mv-filters .dash-select,.mv-filters input[type=search]{min-width:0;max-width:100%}
+.mv-q{font:inherit;font-size:var(--cds-font-size-body);padding:7px 12px;border-radius:var(--cds-radius);border:1px solid var(--color-border-line);background:var(--color-panel);color:var(--color-fg);flex:1 1 200px}
+.mv-btn{font:inherit;font-size:var(--cds-font-size-body);padding:7px 14px;border-radius:var(--cds-radius);border:1px solid var(--color-border-line);background:var(--color-panel);color:var(--color-fg);cursor:pointer}
+.mv-chk{display:flex;gap:6px;align-items:center;font-size:var(--cds-font-size-body)}
+.mv-catb{display:grid;width:100%;background:none;border:0;border-radius:8px;padding:4px 6px;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.mv-catb:hover,.mv-catb[aria-pressed="true"]{background:color-mix(in srgb,var(--color-fg) 7%,transparent)}
+.mv-rs{max-width:210px;min-width:130px}
+tr.mv-chg td{background:color-mix(in srgb,var(--color-warn) 12%,transparent)}
+.mv-more{justify-self:start}
+.mv-newcat{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mv-gh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,230px);gap:var(--cds-gap-lg);align-items:center}
+@media (max-width:640px){.mv-gh{grid-template-columns:minmax(0,1fr)}}
+.mv-gh .big{font-family:var(--font-anthropic-serif);font-size:clamp(38px,9vw,56px);line-height:1;font-variant-numeric:tabular-nums;margin:2px 0 8px}
+.mv-gh .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.mv-gh svg{display:block;margin:0 auto;max-width:100%}
+.mv-gcards{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.mv-gc{display:grid;gap:4px;text-align:left;font:inherit;color:inherit;background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:14px;padding:12px;cursor:pointer;min-width:0;border-top:4px solid var(--k)}
+.mv-gc:hover{background:color-mix(in srgb,var(--k) 8%,var(--color-panel))}
+.mv-gc[aria-pressed="true"]{background:color-mix(in srgb,var(--k) 14%,var(--color-panel));outline:2px solid var(--k)}
+.mv-gc .e{font-size:22px;line-height:1}
+.mv-gc .n{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.mv-gc .v{font-family:var(--font-anthropic-serif);font-size:24px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.mv-gc .p{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.mv-subs{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mv-pill{font:inherit;font-size:var(--cds-font-size-caption);padding:5px 12px;border-radius:99px;border:1px solid var(--color-border-line);background:var(--color-panel);color:var(--color-fg);cursor:pointer}
+.mv-pill[aria-pressed="true"]{background:var(--color-fg);color:var(--color-bg)}
+.mv-gl{display:grid}
+.mv-gm{display:flex;justify-content:space-between;gap:8px;padding:16px 6px 6px;font-weight:600;color:var(--color-fg-muted);font-size:var(--cds-font-size-body);border-bottom:2px solid var(--color-border-line)}
+.mv-gr{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 6px;border-bottom:1px solid var(--color-border-line);border-radius:8px}
+.mv-gr.mv-chg{background:color-mix(in srgb,var(--color-warn) 14%,transparent)}
+.mv-gr .ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:18px;background:color-mix(in srgb,var(--k) 20%,transparent)}
+.mv-gr .tx{min-width:0}
+.mv-gr .t1{overflow-wrap:anywhere;font-weight:500}
+.mv-gr .t2{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.mv-gr .am{font-variant-numeric:tabular-nums;font-weight:600;text-align:right;white-space:nowrap}
+.mv-gr .ed{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.mv-gr .ed .mv-rs{flex:1 1 150px;max-width:260px}
+.mv-pm{border-collapse:separate;border-spacing:0 3px;font-size:12px;font-variant-numeric:tabular-nums;width:100%}
+.mv-pm th{font-weight:500;color:var(--color-fg-muted);text-align:center;padding:2px 3px;white-space:nowrap}
+.mv-pm td{padding:0}
+.mv-pm td.nm{position:sticky;left:0;background:var(--color-panel);min-width:150px;max-width:210px;padding:5px 10px 5px 4px;z-index:1}
+.mv-pm button.pn{all:unset;cursor:pointer;display:flex;gap:6px;align-items:center;font-size:var(--cds-font-size-body);max-width:100%}
+.mv-pm button.pn span.t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.mv-pm button.pn[aria-pressed="true"]{font-weight:700}
+.mv-pm td.c{text-align:center;min-width:42px}
+.mv-pm td.c button{all:unset;cursor:pointer;display:block;width:100%;padding:6px 2px;border-radius:6px;box-sizing:border-box}
+.mv-pm td.c button:hover{outline:2px solid var(--color-fg-muted)}
+.mv-pm td.c button[aria-pressed="true"]{outline:2px solid var(--color-fg)}
+.mv-pm td.tt{text-align:right;font-weight:600;padding-left:10px;white-space:nowrap}
+.mv-pm tr.sum td{border-top:2px solid var(--color-border-line);font-weight:600;padding-top:6px}
+.mv-pd{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+.mv-pd .nm{font-family:var(--font-anthropic-serif);font-size:24px}
+.mv-pd .st{display:grid}
+.mv-pd .st b{font-size:var(--cds-font-size-heading);font-variant-numeric:tabular-nums}
+.mv-pd .st span{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.pv-v{display:grid;gap:6px}
+.pv-v .tag{display:inline-block;width:fit-content;font-size:var(--cds-font-size-caption);font-weight:600;padding:3px 12px;border-radius:99px;background:color-mix(in srgb,var(--k) 20%,transparent);color:var(--color-fg)}
+.pv-v .hd{font-family:var(--font-anthropic-serif);font-size:clamp(24px,5vw,34px);line-height:1.15;margin:4px 0}
+.pv-v .tx{color:var(--color-fg-muted);font-size:var(--cds-font-size-body);max-width:70ch}
+.pv-v .tx b{color:var(--color-fg);font-variant-numeric:tabular-nums}
+.pv-kp{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:8px}
+.pv-kp>div{background:color-mix(in srgb,var(--k) 9%,var(--color-panel));border:1px solid var(--color-border-line);border-radius:12px;padding:10px 12px;min-width:0}
+.pv-kp b{display:block;font-family:var(--font-anthropic-serif);font-size:24px;font-weight:400;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pv-kp span{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.pv-lv{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.pv-lv>div{border:1px solid var(--color-border-line);border-radius:12px;padding:10px 12px;background:var(--color-panel)}
+.pv-lv b{display:block;font-size:var(--cds-font-size-heading)}
+.pv-lv span{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.mv-pm td.neg{color:var(--color-bad)}
+.mv-pm td.cj{font-weight:600}
+.mv-ctl{display:none}
+.pe-box{border:2px solid var(--color-fg);position:sticky;left:0;max-width:min(900px,calc(100vw - 48px));white-space:normal}
+.pe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:12px 0}
+.pe-grid label{display:grid;gap:2px;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.pe-grid input{width:100%;flex:none}
+.pe-pen{all:unset;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.pe-pen:hover,.mv-pm button.pn:hover{text-decoration:underline}
+</style>
+
+<div class="mv" id="mv">
+  <header class="mv-head" id="cabecera">
+    <div>
+      <p class="mv-eyebrow">Mallorca Vacacional SLU · Finanzas</p>
+      <h1 class="mv-title">Cuentas de la empresa</h1>
+      <p class="mv-lede">La caja propia hoy es de <b data-draw="s-caja">—</b> y hay <b data-draw="s-rev">—</b> movimientos pendientes de revisar.</p>
+    </div>
+    <label class="mv-pick">Ver
+      <select class="dash-select mv-entidad" aria-label="Elegir negocio">
+        <option value="empresa">Empresa (todo junto)</option>
+        <option value="vacacional">Vacacional</option>
+        <option value="limpieza">Limpieza</option>
+        <option value="mantenimiento">Mantenimiento</option>
+        <option value="personal">Personal</option>
+      </select>
+    </label>
+  </header>
+
+  <nav class="mv-tabs" id="modulos" aria-label="Módulos">
+    <button type="button" class="mv-tab" data-tab="resumen" aria-pressed="true">Resumen</button>
+    <button type="button" class="mv-tab" data-tab="ing" aria-pressed="false">Ingresos</button>
+    <button type="button" class="mv-tab" data-tab="gas" aria-pressed="false">Gastos</button>
+    <button type="button" class="mv-tab" data-tab="prev" data-neg="emp" aria-pressed="false">Previsión 2027</button>
+    <div class="mv-subnav" id="prev-subs">
+      <button type="button" class="mv-tab" data-tab="prev" data-neg="vac" aria-pressed="false">🏖️ Vacacional</button>
+      <div class="mv-subnav">
+        <button type="button" class="mv-tab" data-tab="prev" data-neg="vac" data-sub="ing" aria-pressed="false">Ingresos</button>
+        <button type="button" class="mv-tab" data-tab="prev" data-neg="vac" data-sub="gas" aria-pressed="false">Gastos</button>
+      </div>
+      <button type="button" class="mv-tab" data-tab="prev" data-neg="lim" aria-pressed="false">🧺 Limpieza</button>
+      <div class="mv-subnav">
+        <button type="button" class="mv-tab" data-tab="prev" data-neg="lim" data-sub="ing" aria-pressed="false">Ingresos</button>
+        <button type="button" class="mv-tab" data-tab="prev" data-neg="lim" data-sub="gas" aria-pressed="false">Gastos</button>
+      </div>
+      <button type="button" class="mv-tab" data-tab="prev" data-neg="man" aria-pressed="false">🔧 Mantenimiento</button>
+      <div class="mv-subnav">
+        <button type="button" class="mv-tab" data-tab="prev" data-neg="man" data-sub="ing" aria-pressed="false">Ingresos</button>
+        <button type="button" class="mv-tab" data-tab="prev" data-neg="man" data-sub="gas" aria-pressed="false">Gastos</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="mv-main">
+
+  <section class="mv-card mv-hero" data-vista="resumen" id="caja-propia" aria-label="Caja propia">
+    <div>
+      <p class="mv-label">Caja propia (lo que es realmente de la empresa)</p>
+      <p class="mv-big" data-draw="caja-total">—</p>
+      <p class="mv-msg" data-msg="neg" hidden>El dinero que hay en los bancos no cubre las reservas de 2027 ya cobradas. Esa parte todavía no es de la empresa.</p>
+      <p class="mv-msg" data-msg="pos" hidden>Después de apartar las reservas de 2027 ya cobradas, esto es lo que queda libre.</p>
+      <span class="mv-ctl" data-draw="caja-msg-ctl"></span>
+      <p class="mv-sync">Última sincronización con Holded: <span data-draw="caja-sync">—</span></p>
+    </div>
+    <div class="mv-calc">
+      <div class="mv-line"><span>Saldo en bancos</span><span data-draw="caja-bancos">—</span></div>
+      <div class="mv-line"><span>− Reservas 2027 ya cobradas</span><span data-draw="caja-anticipos">—</span></div>
+      <div class="mv-line"><span>− Deuda con propietarios (pendiente de calcular)</span><span data-draw="caja-deuda">—</span></div>
+      <div class="mv-line is-total"><span>= Caja propia</span><span data-draw="caja-total2">—</span></div>
+      <div data-draw="caja-bar"></div>
+    </div>
+  </section>
+
+  <section class="mv-sec" data-vista="resumen" id="saldos">
+    <div><h2 class="mv-h">Cuentas bancarias</h2><p class="mv-sub">Saldos que llegan de Holded cada mañana.</p></div>
+    <div class="mv-card mv-wrap">
+      <table class="mv-t">
+        <thead><tr><th>Cuenta</th><th>Tipo</th><th class="r">Saldo</th></tr></thead>
+        <tbody data-draw="t-cuentas"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mv-sec" data-vista="resumen" id="resumen">
+    <div><h2 class="mv-h">Resumen de 2026</h2><p class="mv-sub">Desde enero hasta hoy, para el negocio elegido arriba.</p></div>
+    <p class="mv-note" data-vacio="limpieza" hidden>Limpieza solo muestra gastos por ahora: las facturas de limpieza cobradas están contadas dentro de Vacacional.</p>
+    <p class="mv-note" data-vacio="mantenimiento" hidden>Mantenimiento abre en 2027, por eso todavía no tiene movimientos.</p>
+    <p class="mv-note" data-vacio="personal" hidden>Las cuentas personales aún no están conectadas.</p>
+    <span class="mv-ctl" data-draw="vacio-ctl"></span>
+    <div class="mv-kpis">
+      <div class="mv-kpi" style="--k:var(--color-ok)"><p class="mv-label">Ingresos propios</p><div class="mv-kv" data-draw="k-ing">—</div><p class="mv-ks">Facturas y limpiezas cobradas</p></div>
+      <div class="mv-kpi" style="--k:var(--color-ok)"><p class="mv-label">Retenido de reservas</p><div class="mv-kv" data-draw="k-ret">—</div><p class="mv-ks">Cobrado menos pagado a propietarios y portales</p></div>
+      <div class="mv-kpi" style="--k:var(--color-bad)"><p class="mv-label">Gastos</p><div class="mv-kv" data-draw="k-gas">—</div><p class="mv-ks">Nóminas, nave, impuestos, suscripciones…</p></div>
+      <div class="mv-kpi" style="--k:var(--color-warn)"><p class="mv-label">Cuotas de deuda</p><div class="mv-kv" data-draw="k-deu">—</div><p class="mv-ks">Préstamos y amortizaciones</p></div>
+      <div class="mv-kpi k-res" style="--k:var(--color-ok)"><p class="mv-label">Resultado estimado</p><div class="mv-kv" data-draw="k-res">—</div><p class="mv-ks">Ingresos + retenido − gastos − deuda</p></div>
+    </div>
+    <div class="mv-card">
+      <p class="mv-label">Dinero que pasa por la cuenta (no es de la empresa)</p>
+      <p class="mv-ks" style="margin:0">Cobrado de huéspedes <b data-draw="k-cob">—</b> · Pagado a propietarios y portales <b data-draw="k-pag">—</b></p>
+    </div>
+  </section>
+
+  <section class="mv-sec" data-vista="resumen" id="evolucion">
+    <div><h2 class="mv-h">Mes a mes</h2><p class="mv-sub">Entradas propias frente a salidas, y lo acumulado durante el año.</p></div>
+    <div class="mv-card"><div class="mv-chart" data-draw="chart-mensual"></div></div>
+    <div class="mv-card mv-wrap">
+      <table class="mv-t">
+        <thead><tr><th>Mes</th><th class="r">Ingresos</th><th class="r">Gastos</th><th class="r">Neto</th><th class="r">Acumulado</th></tr></thead>
+        <tbody data-draw="t-mensual"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mv-sec" data-vista="resumen" id="gastos">
+    <div><h2 class="mv-h">En qué se va el dinero</h2><p class="mv-sub">Gastos del año por categoría (las ocho mayores).</p></div>
+    <div class="mv-card"><div class="mv-cats" data-draw="cats"></div></div>
+  </section>
+
+  <section class="mv-sec" data-vista="prev" id="mod-prev" hidden>
+    <div><h2 class="mv-h" data-draw="pv-title">Previsión 2027: caja mes a mes</h2><p class="mv-sub" data-draw="pv-sub">—</p></div>
+    <div class="mv-card" data-pvall>
+      <div class="mv-wrap" data-draw="pv-neg"></div>
+    </div>
+    <div class="mv-sec" data-pvbiz="dash" data-draw="pv-dash" hidden></div>
+    <div class="mv-sec" data-pvbiz="ing" data-draw="pv-ing" hidden></div>
+    <div class="mv-sec" data-pvbiz="gas" data-draw="pv-gas" hidden></div>
+    <div class="mv-card" data-pvall><div class="pv-v" data-draw="pv-verdict"></div></div>
+    <div class="mv-card" data-pvall><p class="mv-label">Caja propia a lo largo de 2027 (barras: lo que entra o sale cada mes · línea: lo que hay a final de mes)</p><div class="mv-chart" data-draw="pv-chart"></div></div>
+    <div class="mv-card" data-pvall><p class="mv-label">Mes a mes</p><div class="mv-wrap" data-draw="pv-tabla"></div></div>
+    <div class="mv-card" data-pvall><p class="mv-label">Presupuesto de costes 2027 por proveedor (con los cambios) frente a 2026 · pulsa ✏️ en un proveedor para cambiar sus importes</p><div class="mv-wrap" data-draw="pv-presup"></div></div>
+    <div class="mv-card" data-pvall><p class="mv-label">Qué mueve más el resultado (cada cambio, sobre el total de 2027)</p><div class="pv-lv" data-draw="pv-palancas"></div></div>
+    <details class="mv-foot" data-pvall><summary>Cómo se calcula la caja</summary>
+      <p><b>Punto de partida:</b> lo que hay hoy en los bancos menos la parte de los propietarios de las reservas de 2027 ya cobradas.</p>
+      <p><b>Cada mes:</b> ingresos de las propiedades y otros ingresos − gastos (que ya incluyen las cuotas de deuda actuales) − equipo nuevo, más los cambios hechos a mano. El dinero que se cobra y luego se paga a los propietarios no cuenta como propio.</p>
+      <p>Es una previsión, no una promesa.</p>
+    </details>
+  </section>
+
+  <section class="mv-sec" data-vista="prev" data-pvall id="prevision" hidden>
+    <div><h2 class="mv-h">Comparar escenarios</h2><p class="mv-sub">Cinco formas de ver 2027 lado a lado (resultado del año, sin mirar la caja mes a mes). Son estimaciones, no promesas.</p></div>
+    <div class="mv-esc" data-draw="esc-cards"></div>
+    <div class="mv-card"><div class="mv-chart" data-draw="chart-prev"></div></div>
+    <div class="mv-card mv-wrap">
+      <table class="mv-t">
+        <thead><tr><th>Escenario</th><th class="r">Reservas cobradas</th><th class="r">Lo que se retiene</th><th class="r">Otros ingresos</th><th class="r">Mantenimiento</th><th class="r">Gastos</th><th class="r">Nuevas contrataciones</th><th class="r">Resultado</th></tr></thead>
+        <tbody data-draw="t-esc"></tbody>
+      </table>
+    </div>
+    <div class="mv-card mv-wrap">
+      <p class="mv-label">Qué se supone en cada escenario</p>
+      <table class="mv-t">
+        <thead><tr><th>Escenario</th><th class="r">Reservas vs 2026</th><th class="r">Cambio en el margen</th><th class="r">Subida de costes</th><th class="r">Contrataciones al año</th><th class="r">Mantenimiento al año</th></tr></thead>
+        <tbody data-draw="t-sup"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mv-sec" data-vista="resumen" id="por-revisar">
+    <div><h2 class="mv-h">Por revisar</h2><p class="mv-sub"><b data-draw="rev-n">—</b> movimientos que no se pudieron clasificar con seguridad, por un total de <b data-draw="rev-imp">—</b>. Aquí los 25 más grandes.</p></div>
+    <div class="mv-card mv-wrap">
+      <table class="mv-t">
+        <thead><tr><th>Fecha</th><th>Descripción</th><th class="r">Importe</th><th>Clasificado como</th></tr></thead>
+        <tbody data-draw="t-revisar"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mv-sec" data-vista="resumen" id="movimientos">
+    <div><h2 class="mv-h">Últimos movimientos</h2><p class="mv-sub">Los 40 más recientes de todas las cuentas.</p></div>
+    <div class="mv-card mv-wrap">
+      <table class="mv-t">
+        <thead><tr><th>Fecha</th><th>Descripción</th><th>Tipo</th><th class="r">Importe</th></tr></thead>
+        <tbody data-draw="t-recientes"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mv-sec" data-vista="ing" id="mod-ing" hidden>
+    <div><h2 class="mv-h">Ingresos de 2026</h2><p class="mv-sub">De dónde entra el dinero. Pulsa un grupo, un cliente o un mes para ver solo eso, y cambia la categoría de cualquier ingreso en su fila.</p></div>
+    <div class="mv-subs" data-draw="ing-tipo"></div>
+    <div class="mv-card"><div class="mv-gh" data-draw="ing-hero"></div></div>
+    <div class="mv-gcards" data-draw="ing-grupos"></div>
+    <div class="mv-subs" data-draw="ing-subcats"></div>
+    <div class="mv-card"><p class="mv-label">Ingreso por mes (pulsa un mes para filtrar)</p><div class="mv-chart" data-draw="ing-chart"></div></div>
+    <div class="mv-card">
+      <p class="mv-label">Por cliente o plataforma, mes a mes (pulsa un nombre para ver sus cobros, o un mes concreto)</p>
+      <div class="mv-wrap" data-draw="ing-prov"></div>
+    </div>
+    <div data-draw="ing-provdet"></div>
+    <div class="mv-filters">
+      <input type="search" class="mv-q" data-q="ing" placeholder="Buscar un ingreso (cliente, importe…)" aria-label="Buscar">
+      <select class="dash-select" data-draw="ing-mes" aria-label="Mes"></select>
+      <select class="dash-select" data-f="banco" data-p="ing" aria-label="Banco"><option value="">Todos los bancos</option><option value="BBVA">BBVA</option><option value="Vivid">Vivid</option><option value="Renta 4">Renta 4</option></select>
+      <select class="dash-select" data-f="ent" data-p="ing" aria-label="Negocio"><option value="">Todos los negocios</option><option value="vacacional">Vacacional</option><option value="limpieza">Limpieza</option><option value="mantenimiento">Mantenimiento</option><option value="personal">Personal</option></select>
+      <label class="mv-chk"><input type="checkbox" data-f="rev" data-p="ing"> Solo por revisar</label>
+      <button type="button" class="mv-btn" data-reset="ing">Quitar filtros</button>
+    </div>
+    <p class="mv-note mv-unsaved" hidden>No se pudo guardar el cambio. Revisa la conexión y vuelve a intentarlo.</p>
+    <div class="mv-card"><div class="mv-gl" data-draw="ing-lista"></div></div>
+    <p class="mv-sub" data-draw="ing-count">—</p>
+    <button type="button" class="mv-btn mv-more" data-more="ing" hidden>Ver más ingresos</button>
+    <div class="mv-card">
+      <p class="mv-label">¿Falta una categoría? Crea una nueva y aparecerá en todas las listas.</p>
+      <div class="mv-newcat"><input type="text" class="mv-q" data-newcat-in="ing" placeholder="Nombre de la categoría nueva" aria-label="Nueva categoría"><button type="button" class="mv-btn" data-newcat="ing">Crear categoría</button></div>
+    </div>
+    <p class="mv-sub">Cada cambio queda guardado como propuesta (fila resaltada) hasta que se aplique a la base.</p>
+  </section>
+
+  <section class="mv-sec" data-vista="gas" id="mod-gas" hidden>
+    <div><h2 class="mv-h">Gastos de 2026</h2><p class="mv-sub">Adónde se fue el dinero este año. Pulsa un grupo o un mes para ver solo eso, y cambia la categoría de cualquier gasto en su fila.</p></div>
+    <div class="mv-card"><div class="mv-gh" data-draw="gas-hero"></div></div>
+    <div class="mv-gcards" data-draw="gas-grupos"></div>
+    <div class="mv-subs" data-draw="gas-subcats"></div>
+    <div class="mv-card"><p class="mv-label">Gasto por mes (pulsa un mes para filtrar)</p><div class="mv-chart" data-draw="gas-chart"></div></div>
+    <div class="mv-card">
+      <p class="mv-label">Por servicio o proveedor, mes a mes (pulsa un nombre para ver sus pagos, o un mes concreto)</p>
+      <div class="mv-wrap" data-draw="gas-prov"></div>
+    </div>
+    <div data-draw="gas-provdet"></div>
+    <div class="mv-filters">
+      <input type="search" class="mv-q" data-q="gas" placeholder="Buscar un gasto (proveedor, importe…)" aria-label="Buscar">
+      <select class="dash-select" data-draw="gas-mes" aria-label="Mes"></select>
+      <select class="dash-select" data-f="banco" data-p="gas" aria-label="Banco"><option value="">Todos los bancos</option><option value="BBVA">BBVA</option><option value="Vivid">Vivid</option><option value="Renta 4">Renta 4</option></select>
+      <select class="dash-select" data-f="ent" data-p="gas" aria-label="Negocio"><option value="">Todos los negocios</option><option value="vacacional">Vacacional</option><option value="limpieza">Limpieza</option><option value="mantenimiento">Mantenimiento</option><option value="personal">Personal</option></select>
+      <label class="mv-chk"><input type="checkbox" data-f="rev" data-p="gas"> Solo por revisar</label>
+      <button type="button" class="mv-btn" data-reset="gas">Quitar filtros</button>
+    </div>
+    <p class="mv-note mv-unsaved" hidden>No se pudo guardar el cambio. Revisa la conexión y vuelve a intentarlo.</p>
+    <div class="mv-card"><div class="mv-gl" data-draw="gas-lista"></div></div>
+    <p class="mv-sub" data-draw="gas-count">—</p>
+    <button type="button" class="mv-btn mv-more" data-more="gas" hidden>Ver más gastos</button>
+    <div class="mv-card">
+      <p class="mv-label">¿Falta una categoría? Crea una nueva y aparecerá en todas las listas.</p>
+      <div class="mv-newcat"><input type="text" class="mv-q" data-newcat-in="gas" placeholder="Nombre de la categoría nueva" aria-label="Nueva categoría"><button type="button" class="mv-btn" data-newcat="gas">Crear categoría</button></div>
+    </div>
+    <p class="mv-sub">Cada cambio queda guardado como propuesta (fila resaltada) hasta que se aplique a la base.</p>
+  </section>
+
+  <details class="mv-foot" data-vista="resumen">
+    <summary>Cómo se calculan estas cifras</summary>
+    <p><b>Ingresos propios:</b> facturas y limpiezas cobradas. <b>Retenido:</b> lo cobrado de huéspedes menos lo pagado a propietarios y portales. <b>Resultado estimado:</b> ingresos + retenido − gastos − cuotas de deuda.</p>
+    <p>Los traspasos entre cuentas, Renta 4 y Vivid no cuentan como ingreso ni gasto. Datos: Holded → Supabase, sincronizados cada día. Importes en euros.</p>
+  </details>
+  </div>
+</div>

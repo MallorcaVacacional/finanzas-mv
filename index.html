@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Finanzas · Mallorca Vacacional</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+:root{
+  --color-bg:#f6f4ef;--color-panel:#ffffff;--color-fg:#1d1c1a;--color-fg-muted:#6b6862;--color-border-line:#e4e0d8;
+  --color-ok:#2f8f5b;--color-warn:#c98a12;--color-bad:#c2412d;--color-accent:#3b6fd8;
+  --cds-gap-sm:8px;--cds-gap-md:12px;--cds-gap-lg:16px;--cds-gap-xl:24px;--cds-pad-md:12px;--cds-pad-lg:18px;--cds-radius:14px;
+  --cds-font-size-caption:12.5px;--cds-font-size-body:14.5px;--cds-font-size-heading:16px;
+  --cds-chart-grid:#ece9e2;--cds-chart-axis:#bdb8ad;--cds-text-secondary:#6b6862;
+  --font-anthropic-sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-anthropic-serif:"Source Serif 4",Georgia,"Times New Roman",serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --color-bg:#191816;--color-panel:#23221f;--color-fg:#f0ede6;--color-fg-muted:#a39f96;--color-border-line:#3a3833;
+  --color-ok:#5cbf86;--color-warn:#e3ad46;--color-bad:#ec7a66;--color-accent:#7aa2f0;
+  --cds-chart-grid:#33312d;--cds-chart-axis:#5b5851;--cds-text-secondary:#a39f96;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(--font-anthropic-sans);font-size:14.5px}
+.wrap{max-width:1400px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px))}
+.dash-select{font:inherit;font-size:var(--cds-font-size-body);padding:7px 10px;border-radius:10px;border:1px solid var(--color-border-line);background:var(--color-panel);color:var(--color-fg);max-width:100%}
+.dash-skeleton{opacity:.45}
+.mv-primary{background:var(--color-fg)!important;color:var(--color-bg)!important;border-color:var(--color-fg)!important;font-weight:600}
+.top{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:flex-end;font-size:12.5px;color:var(--color-fg-muted);margin-bottom:10px}
+.top button,.lnk{font:inherit;font-size:12.5px;background:none;border:1px solid var(--color-border-line);border-radius:99px;padding:5px 12px;color:var(--color-fg);cursor:pointer}
+.login{min-height:100vh;display:grid;place-items:center;padding:24px}
+.login form{width:min(380px,100%);background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:18px;padding:28px;display:grid;gap:14px;box-shadow:0 10px 40px rgba(0,0,0,.06)}
+.login h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:30px;margin:0}
+.login p{margin:0;color:var(--color-fg-muted);font-size:13px}
+.login label{display:grid;gap:6px;font-size:13px;color:var(--color-fg-muted)}
+.login input{font:inherit;font-size:15px;padding:11px 12px;border-radius:10px;border:1px solid var(--color-border-line);background:var(--color-bg);color:var(--color-fg)}
+.login button{font:inherit;font-size:15px;font-weight:600;padding:12px;border-radius:10px;border:0;background:var(--color-fg);color:var(--color-bg);cursor:pointer}
+.err{color:var(--color-bad)!important}
+.pw{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;margin-bottom:12px}
+.pw input{font:inherit;padding:7px 10px;border-radius:10px;border:1px solid var(--color-border-line);background:var(--color-panel);color:var(--color-fg)}
+.loading{padding:60px 0;text-align:center;color:var(--color-fg-muted)}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+<div class="login" id="login" hidden>
+  <form id="login-form">
+    <h1>Finanzas</h1>
+    <p>Mallorca Vacacional SLU · acceso privado</p>
+    <label>Correo electrónico<input type="email" id="email" autocomplete="username" required></label>
+    <label>Contraseña<input type="password" id="pass" autocomplete="current-password" required></label>
+    <button type="submit" id="login-btn">Entrar</button>
+    <p id="login-msg"></p>
+  </form>
+</div>
+
+<div class="wrap" id="shell" hidden>
+  <div class="top"><span id="who"></span><button type="button" id="btn-pw">Cambiar contraseña</button><button type="button" id="btn-out">Salir</button></div>
+  <form class="pw" id="pw-form" hidden>
+    <input type="password" id="pw1" placeholder="Contraseña nueva (mín. 8)" minlength="8" autocomplete="new-password" required>
+    <input type="password" id="pw2" placeholder="Repítela" minlength="8" autocomplete="new-password" required>
+    <button type="submit" class="lnk">Guardar contraseña</button>
+    <span id="pw-msg"></span>
+  </form>
+  <div id="app"><p class="loading">Cargando…</p></div>
+</div>
+
+<script>
+const SB = supabase.createClient('https://dpjxkishcrzxtmgbdhzo.supabase.co', 'sb_publishable_-r023IZBzKRSgzywvzD0qQ__PcDF-Mz');
+const DATASETS = ['resumen', 'saldos', 'ajustes', 'revisar', 'recientes', 'movs_ing', 'movs_gas', 'presup27', 'presup27_lim', 'propiedades27', 'cambios', 'cats_extra', 'presup_edit'];
+const COL_DS = {'data/clasif/cambios': 'cambios', 'data/clasif/categorias': 'cats_extra', 'data/presup/cambios': 'presup_edit'};
+
+// ---------- Motor de la página (carga datos, calcula y dibuja) ----------
+const loaders = {}, calcs = {}, draws = new Map(), state = {}, calcCache = {};
+let params = {}; try { params = JSON.parse(localStorage.getItem('mv-params') || '{}'); } catch {}
+let busy = false, raf = 0;
+const visible = (el) => !el.closest('[hidden]');
+function runDraw(n) {
+  const fn = draws.get(n); if (!fn) return;
+  for (const el of document.querySelectorAll(`[data-draw="${n}"]`)) { if (!visible(el)) continue; try { fn(el); } catch (e) { console.error('dibujo', n, e); } }
+}
+function drawAll() { busy = true; try { for (const n of draws.keys()) runDraw(n); } finally { busy = false; } }
+function schedule() { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; drawAll(); }); }
+function invalidate() { for (const k in calcCache) delete calcCache[k]; }
+function calcVal(id) {
+  if (calcCache[id]) return calcCache[id];
+  const def = calcs[id]; const ins = def.inputs.map((x) => dash.data(x));
+  let res; const bad = ins.find((g) => g.status !== 'ok');
+  if (bad) res = {status: bad.status === 'error' ? 'error' : 'loading', data: null};
+  else { try { res = {status: 'ok', data: def.fn(...ins.map((g) => g.data))}; } catch (e) { console.error('cálculo', id, e); res = {status: 'error', data: null, message: String(e)}; } }
+  calcCache[id] = res; return res;
+}
+window.dash = {
+  colors: ['#3b6fd8', '#e8743b', '#2a9d8f', '#d4a72c', '#9b5de5', '#e0568f', '#00a6a6', '#8d99ae', '#6c8f3d'],
+  loader(n, def) { loaders[n] = def.fn; },
+  calc(n, def) { calcs[n] = def; },
+  draw(n, fn) { if (typeof fn === 'function') { draws.set(n, fn); schedule(); } else runDraw(n); },
+  data(id) { return calcs[id] ? calcVal(id) : (state[id] || {status: 'loading', data: []}); },
+  params: () => params,
+  setParams(p) { for (const k in p) { if (p[k] == null) delete params[k]; else params[k] = p[k]; } try { localStorage.setItem('mv-params', JSON.stringify(params)); } catch {} invalidate(); schedule(); },
+  setLink(h) { history.replaceState(null, '', '#' + h); },
+  redrawAll() { schedule(); },
+};
+async function load(name) {
+  const {data, error} = await SB.rpc('app_dataset', {nombre: name});
+  if (error) state[name] = {status: 'error', data: [], message: error.message};
+  else {
+    const answer = `<untrusted-data-x>${JSON.stringify(data || [])}</untrusted-data-x>`;
+    try { state[name] = {status: 'ok', data: loaders[name] ? loaders[name]({answer}) : (data || [])}; }
+    catch (e) { state[name] = {status: 'error', data: [], message: String(e)}; }
+  }
+  invalidate(); schedule();
+  return !error;
+}
+// guardar cambios a mano en Supabase
+window.MV_WEB = {
+  db: async () => ({
+    doc: (path) => {
+      const col = path.slice(0, path.lastIndexOf('/'));
+      return {
+        set: async (data) => { const {error} = await SB.from('app_docs').upsert({path, coleccion: col, data, en: new Date().toISOString()}); if (error) throw error; if (COL_DS[col]) await load(COL_DS[col]); },
+        delete: async () => { const {error} = await SB.from('app_docs').delete().eq('path', path); if (error) throw error; if (COL_DS[col]) await load(COL_DS[col]); },
+      };
+    },
+  }),
+};
+// cuando se muestra una sección, dibujarla
+new MutationObserver((list) => {
+  if (busy) return;
+  for (const m of list) {
+    const t = m.target;
+    if (t.matches && t.matches('[data-vista],[data-pvall],[data-pvbiz]') && (m.oldValue !== null) !== t.hidden) { schedule(); return; }
+  }
+}).observe(document.body, {subtree: true, attributes: true, attributeFilter: ['hidden'], attributeOldValue: true});
+let rz = 0; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(schedule, 150); });
+
+// ---------- Acceso ----------
+const $ = (id) => document.getElementById(id);
+let started = false;
+async function start(session) {
+  $('login').hidden = true; $('shell').hidden = false;
+  $('who').textContent = 'Conectado como ' + session.user.email;
+  if (started) return; started = true;
+  try {
+    const [html, js] = await Promise.all([fetch('app.html?v=1', {cache: 'no-store'}).then((r) => r.text()), fetch('app.js?v=1', {cache: 'no-store'}).then((r) => r.text())]);
+    $('app').innerHTML = html;
+    const s = document.createElement('script'); s.textContent = js; document.body.append(s);
+    const ok = await Promise.all(DATASETS.map(load));
+    if (!ok.some(Boolean)) $('app').insertAdjacentHTML('afterbegin', '<p class="mv-note">Este usuario no tiene permiso para ver los datos. Pide acceso al administrador.</p>');
+  } catch (e) {
+    console.error(e);
+    $('app').innerHTML = '<p class="loading err">No se pudo cargar la aplicación. Recarga la página.</p>';
+  }
+}
+function showLogin() { $('shell').hidden = true; $('login').hidden = false; }
+$('login-form').onsubmit = async (ev) => {
+  ev.preventDefault();
+  $('login-btn').disabled = true; $('login-msg').textContent = 'Entrando…'; $('login-msg').className = '';
+  const {data, error} = await SB.auth.signInWithPassword({email: $('email').value.trim(), password: $('pass').value});
+  $('login-btn').disabled = false;
+  if (error) { $('login-msg').textContent = 'Correo o contraseña incorrectos.'; $('login-msg').className = 'err'; return; }
+  $('login-msg').textContent = ''; start(data.session);
+};
+$('btn-out').onclick = async () => { await SB.auth.signOut(); location.reload(); };
+$('btn-pw').onclick = () => { $('pw-form').hidden = !$('pw-form').hidden; $('pw-msg').textContent = ''; };
+$('pw-form').onsubmit = async (ev) => {
+  ev.preventDefault();
+  const a = $('pw1').value, b = $('pw2').value;
+  if (a !== b) { $('pw-msg').textContent = 'Las dos contraseñas no coinciden.'; $('pw-msg').className = 'err'; return; }
+  const {error} = await SB.auth.updateUser({password: a});
+  if (error) { $('pw-msg').textContent = 'No se pudo cambiar: ' + error.message; $('pw-msg').className = 'err'; return; }
+  $('pw-msg').textContent = 'Contraseña cambiada ✔'; $('pw-msg').className = ''; $('pw1').value = ''; $('pw2').value = '';
+};
+SB.auth.getSession().then(({data}) => { if (data.session) start(data.session); else showLogin(); });
+</script>
+</body>
+</html>
