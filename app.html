@@ -182,9 +182,16 @@ tr.mv-chg td{background:color-mix(in srgb,var(--color-warn) 12%,transparent)}
   </header>
 
   <nav class="mv-tabs" id="modulos" aria-label="Módulos">
-    <button type="button" class="mv-tab" data-tab="resumen" aria-pressed="true">Resumen</button>
-    <button type="button" class="mv-tab" data-tab="ing" aria-pressed="false">Ingresos</button>
-    <button type="button" class="mv-tab" data-tab="gas" aria-pressed="false">Gastos</button>
+    <button type="button" class="mv-tab" data-tab="resumen" aria-pressed="true">📅 2026</button>
+    <div class="mv-subnav">
+      <button type="button" class="mv-tab" data-tab="ing" aria-pressed="false">Ingresos</button>
+      <button type="button" class="mv-tab" data-tab="gas" aria-pressed="false">Gastos</button>
+    </div>
+    <button type="button" class="mv-tab" data-tab="r27" aria-pressed="false">📅 2027</button>
+    <div class="mv-subnav">
+      <button type="button" class="mv-tab" data-tab="ing27" aria-pressed="false">Ingresos</button>
+      <button type="button" class="mv-tab" data-tab="gas27" aria-pressed="false">Gastos</button>
+    </div>
     <button type="button" class="mv-tab" data-tab="prev" data-neg="emp" aria-pressed="false">Previsión 2027</button>
     <div class="mv-subnav" id="prev-subs">
       <button type="button" class="mv-tab" data-tab="prev" data-neg="vac" aria-pressed="false">🏖️ Vacacional</button>
@@ -390,6 +397,80 @@ tr.mv-chg td{background:color-mix(in srgb,var(--color-warn) 12%,transparent)}
     <p class="mv-sub">Cada cambio queda guardado como propuesta (fila resaltada) hasta que se aplique a la base.</p>
   </section>
 
+  <section class="mv-sec" data-vista="r27" id="r27" hidden>
+    <div><h2 class="mv-h">2027 real</h2><p class="mv-sub">Lo que ha pasado de verdad en 2027, con los movimientos que llegan cada día desde Holded, frente a la previsión.</p></div>
+    <p class="mv-note" data-draw="r27-vacio">Todavía no hay movimientos de 2027. Este módulo se irá rellenando solo cada día con las transacciones que lleguen de Holded.</p>
+    <div class="mv-kpis">
+      <div class="mv-kpi" style="--k:var(--color-ok)"><p class="mv-label">Ingresos propios</p><div class="mv-kv" data-draw="k27-ing">—</div><p class="mv-ks">Facturas y limpiezas cobradas</p></div>
+      <div class="mv-kpi" style="--k:var(--color-ok)"><p class="mv-label">Retenido de reservas</p><div class="mv-kv" data-draw="k27-ret">—</div><p class="mv-ks">Cobrado menos pagado a propietarios y portales</p></div>
+      <div class="mv-kpi" style="--k:var(--color-bad)"><p class="mv-label">Gastos</p><div class="mv-kv" data-draw="k27-gas">—</div><p class="mv-ks">Nóminas, nave, impuestos, suscripciones…</p></div>
+      <div class="mv-kpi" style="--k:var(--color-warn)"><p class="mv-label">Cuotas de deuda</p><div class="mv-kv" data-draw="k27-deu">—</div><p class="mv-ks">Préstamos y amortizaciones</p></div>
+      <div class="mv-kpi k-res" style="--k:var(--color-ok)"><p class="mv-label">Resultado real</p><div class="mv-kv" data-draw="k27-res">—</div><p class="mv-ks">Ingresos + retenido − gastos − deuda</p></div>
+    </div>
+    <div class="mv-card"><p class="mv-label">Real frente a previsto, mes a mes (resultado de cada mes)</p><div class="mv-chart" data-draw="r27-chart"></div></div>
+    <div class="mv-card mv-wrap"><div data-draw="r27-tabla"></div></div>
+    <div class="mv-card"><p class="mv-label">En qué se va el dinero en 2027 (las ocho categorías mayores)</p><div class="mv-cats" data-draw="cats27"></div></div>
+    <p class="mv-sub">El previsto sale de la pestaña Previsión 2027. El real cuenta igual que en 2026: lo que se queda la empresa de las reservas más sus ingresos, menos gastos y cuotas.</p>
+  </section>
+  <section class="mv-sec" data-vista="ing27" id="mod-ing27" hidden>
+    <div><h2 class="mv-h">Ingresos de 2027</h2><p class="mv-sub">Movimientos reales de 2027, que llegan cada día desde Holded. De dónde entra el dinero. Pulsa un grupo, un cliente o un mes para ver solo eso, y cambia la categoría de cualquier ingreso en su fila.</p></div>
+    <div class="mv-subs" data-draw="ing27-tipo"></div>
+    <div class="mv-card"><div class="mv-gh" data-draw="ing27-hero"></div></div>
+    <div class="mv-gcards" data-draw="ing27-grupos"></div>
+    <div class="mv-subs" data-draw="ing27-subcats"></div>
+    <div class="mv-card"><p class="mv-label">Ingreso por mes (pulsa un mes para filtrar)</p><div class="mv-chart" data-draw="ing27-chart"></div></div>
+    <div class="mv-card">
+      <p class="mv-label">Por cliente o plataforma, mes a mes (pulsa un nombre para ver sus cobros, o un mes concreto)</p>
+      <div class="mv-wrap" data-draw="ing27-prov"></div>
+    </div>
+    <div data-draw="ing27-provdet"></div>
+    <div class="mv-filters">
+      <input type="search" class="mv-q" data-q="ing27" placeholder="Buscar un ingreso (cliente, importe…)" aria-label="Buscar">
+      <select class="dash-select" data-draw="ing27-mes" aria-label="Mes"></select>
+      <select class="dash-select" data-f="banco" data-p="ing27" aria-label="Banco"><option value="">Todos los bancos</option><option value="BBVA">BBVA</option><option value="Vivid">Vivid</option><option value="Renta 4">Renta 4</option></select>
+      <select class="dash-select" data-f="ent" data-p="ing27" aria-label="Negocio"><option value="">Todos los negocios</option><option value="vacacional">Vacacional</option><option value="limpieza">Limpieza</option><option value="mantenimiento">Mantenimiento</option><option value="personal">Personal</option></select>
+      <label class="mv-chk"><input type="checkbox" data-f="rev" data-p="ing27"> Solo por revisar</label>
+      <button type="button" class="mv-btn" data-reset="ing27">Quitar filtros</button>
+    </div>
+    <p class="mv-note mv-unsaved" hidden>No se pudo guardar el cambio. Revisa la conexión y vuelve a intentarlo.</p>
+    <div class="mv-card"><div class="mv-gl" data-draw="ing27-lista"></div></div>
+    <p class="mv-sub" data-draw="ing27-count">—</p>
+    <button type="button" class="mv-btn mv-more" data-more="ing27" hidden>Ver más ingresos</button>
+    <div class="mv-card">
+      <p class="mv-label">¿Falta una categoría? Crea una nueva y aparecerá en todas las listas.</p>
+      <div class="mv-newcat"><input type="text" class="mv-q" data-newcat-in="ing27" placeholder="Nombre de la categoría nueva" aria-label="Nueva categoría"><button type="button" class="mv-btn" data-newcat="ing27">Crear categoría</button></div>
+    </div>
+    <p class="mv-sub">Cada cambio queda guardado como propuesta (fila resaltada) hasta que se aplique a la base.</p>
+  </section>
+  <section class="mv-sec" data-vista="gas27" id="mod-gas27" hidden>
+    <div><h2 class="mv-h">Gastos de 2027</h2><p class="mv-sub">Movimientos reales de 2027, que llegan cada día desde Holded. Adónde se fue el dinero en 2027. Pulsa un grupo o un mes para ver solo eso, y cambia la categoría de cualquier gasto en su fila.</p></div>
+    <div class="mv-card"><div class="mv-gh" data-draw="gas27-hero"></div></div>
+    <div class="mv-gcards" data-draw="gas27-grupos"></div>
+    <div class="mv-subs" data-draw="gas27-subcats"></div>
+    <div class="mv-card"><p class="mv-label">Gasto por mes (pulsa un mes para filtrar)</p><div class="mv-chart" data-draw="gas27-chart"></div></div>
+    <div class="mv-card">
+      <p class="mv-label">Por servicio o proveedor, mes a mes (pulsa un nombre para ver sus pagos, o un mes concreto)</p>
+      <div class="mv-wrap" data-draw="gas27-prov"></div>
+    </div>
+    <div data-draw="gas27-provdet"></div>
+    <div class="mv-filters">
+      <input type="search" class="mv-q" data-q="gas27" placeholder="Buscar un gasto (proveedor, importe…)" aria-label="Buscar">
+      <select class="dash-select" data-draw="gas27-mes" aria-label="Mes"></select>
+      <select class="dash-select" data-f="banco" data-p="gas27" aria-label="Banco"><option value="">Todos los bancos</option><option value="BBVA">BBVA</option><option value="Vivid">Vivid</option><option value="Renta 4">Renta 4</option></select>
+      <select class="dash-select" data-f="ent" data-p="gas27" aria-label="Negocio"><option value="">Todos los negocios</option><option value="vacacional">Vacacional</option><option value="limpieza">Limpieza</option><option value="mantenimiento">Mantenimiento</option><option value="personal">Personal</option></select>
+      <label class="mv-chk"><input type="checkbox" data-f="rev" data-p="gas27"> Solo por revisar</label>
+      <button type="button" class="mv-btn" data-reset="gas27">Quitar filtros</button>
+    </div>
+    <p class="mv-note mv-unsaved" hidden>No se pudo guardar el cambio. Revisa la conexión y vuelve a intentarlo.</p>
+    <div class="mv-card"><div class="mv-gl" data-draw="gas27-lista"></div></div>
+    <p class="mv-sub" data-draw="gas27-count">—</p>
+    <button type="button" class="mv-btn mv-more" data-more="gas27" hidden>Ver más gastos</button>
+    <div class="mv-card">
+      <p class="mv-label">¿Falta una categoría? Crea una nueva y aparecerá en todas las listas.</p>
+      <div class="mv-newcat"><input type="text" class="mv-q" data-newcat-in="gas27" placeholder="Nombre de la categoría nueva" aria-label="Nueva categoría"><button type="button" class="mv-btn" data-newcat="gas27">Crear categoría</button></div>
+    </div>
+    <p class="mv-sub">Cada cambio queda guardado como propuesta (fila resaltada) hasta que se aplique a la base.</p>
+  </section>
   <details class="mv-foot" data-vista="resumen">
     <summary>Cómo se calculan estas cifras</summary>
     <p><b>Ingresos propios:</b> facturas y limpiezas cobradas. <b>Retenido:</b> lo cobrado de huéspedes menos lo pagado a propietarios y portales. <b>Resultado estimado:</b> ingresos + retenido − gastos − cuotas de deuda.</p>

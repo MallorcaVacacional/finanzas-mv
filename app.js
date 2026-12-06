@@ -39,56 +39,60 @@ dash.calc('caja', {
     return [{saldo_bancos: r2(total), anticipos_2027: anticipos, deuda_propietarios: deuda, caja_propia: r2(total - anticipos - deuda), sincronizada: sync}];
   }
 });
-dash.calc('kpis', {
-  inputs: ['resumen'],
-  fn: (resumen) => {
-    const e = dash.params().entidad || 'empresa';
-    const r2 = (x) => Math.round(x * 100) / 100;
-    const s = {ing: 0, gas: 0, deu: 0, cob: 0, pag: 0};
-    for (const r of resumen) {
-      if (e === 'empresa' ? r.entidad === 'personal' : r.entidad !== e) continue;
-      if (s[r.tipo] !== undefined) s[r.tipo] += r.importe;
+for (const [suf, year] of [['', '2026'], ['27', '2027']]) {
+  dash.calc('kpis' + suf, {
+    inputs: ['resumen'],
+    fn: (resumen) => {
+      const e = dash.params().entidad || 'empresa';
+      const r2 = (x) => Math.round(x * 100) / 100;
+      const s = {ing: 0, gas: 0, deu: 0, cob: 0, pag: 0};
+      for (const r of resumen) {
+        if (!String(r.mes).startsWith(year)) continue;
+        if (e === 'empresa' ? r.entidad === 'personal' : r.entidad !== e) continue;
+        if (s[r.tipo] !== undefined) s[r.tipo] += r.importe;
+      }
+      const retenido = s.cob - s.pag;
+      return [{ing: r2(s.ing), gas: r2(s.gas), deu: r2(s.deu), cob: r2(s.cob), pag: r2(s.pag), retenido: r2(retenido), resultado: r2(s.ing + retenido - s.gas - s.deu)}];
     }
-    const retenido = s.cob - s.pag;
-    return [{ing: r2(s.ing), gas: r2(s.gas), deu: r2(s.deu), cob: r2(s.cob), pag: r2(s.pag), retenido: r2(retenido), resultado: r2(s.ing + retenido - s.gas - s.deu)}];
-  }
-});
-dash.calc('mensual', {
-  inputs: ['resumen'],
-  fn: (resumen) => {
-    const e = dash.params().entidad || 'empresa';
-    const r2 = (x) => Math.round(x * 100) / 100;
-    const meses = [...new Set(resumen.map((r) => r.mes))].sort();
-    const por = {};
-    for (const r of resumen) {
-      if (e === 'empresa' ? r.entidad === 'personal' : r.entidad !== e) continue;
-      const m = (por[r.mes] = por[r.mes] || {ing: 0, gas: 0, deu: 0, cob: 0, pag: 0});
-      if (m[r.tipo] !== undefined) m[r.tipo] += r.importe;
+  });
+  dash.calc('mensual' + suf, {
+    inputs: ['resumen'],
+    fn: (resumen) => {
+      const e = dash.params().entidad || 'empresa';
+      const r2 = (x) => Math.round(x * 100) / 100;
+      const rs = resumen.filter((r) => String(r.mes).startsWith(year));
+      const meses = [...new Set(rs.map((r) => r.mes))].sort();
+      const por = {};
+      for (const r of rs) {
+        if (e === 'empresa' ? r.entidad === 'personal' : r.entidad !== e) continue;
+        const m = (por[r.mes] = por[r.mes] || {ing: 0, gas: 0, deu: 0, cob: 0, pag: 0});
+        if (m[r.tipo] !== undefined) m[r.tipo] += r.importe;
+      }
+      let acc = 0;
+      return meses.map((mes) => {
+        const m = por[mes] || {ing: 0, gas: 0, deu: 0, cob: 0, pag: 0};
+        const ingresos = m.ing + m.cob - m.pag;
+        const gastos = m.gas + m.deu;
+        acc += ingresos - gastos;
+        return {mes, ingresos: r2(ingresos), gastos: r2(gastos), neto: r2(ingresos - gastos), acumulado: r2(acc)};
+      });
     }
-    let acc = 0;
-    return meses.map((mes) => {
-      const m = por[mes] || {ing: 0, gas: 0, deu: 0, cob: 0, pag: 0};
-      const ingresos = m.ing + m.cob - m.pag;
-      const gastos = m.gas + m.deu;
-      acc += ingresos - gastos;
-      return {mes, ingresos: r2(ingresos), gastos: r2(gastos), neto: r2(ingresos - gastos), acumulado: r2(acc)};
-    });
-  }
-});
-dash.calc('categorias', {
-  inputs: ['resumen'],
-  fn: (resumen) => {
-    const e = dash.params().entidad || 'empresa';
-    const por = {};
-    for (const r of resumen) {
-      if (r.tipo !== 'gas') continue;
-      if (e === 'empresa' ? r.entidad === 'personal' : r.entidad !== e) continue;
-      por[r.categoria] = (por[r.categoria] || 0) + r.importe;
+  });
+  dash.calc('categorias' + suf, {
+    inputs: ['resumen'],
+    fn: (resumen) => {
+      const e = dash.params().entidad || 'empresa';
+      const por = {};
+      for (const r of resumen) {
+        if (r.tipo !== 'gas' || !String(r.mes).startsWith(year)) continue;
+        if (e === 'empresa' ? r.entidad === 'personal' : r.entidad !== e) continue;
+        por[r.categoria] = (por[r.categoria] || 0) + r.importe;
+      }
+      return Object.entries(por).map(([categoria, importe]) => ({categoria, importe: Math.round(importe * 100) / 100}))
+        .sort((a, b) => b.importe - a.importe).slice(0, 8);
     }
-    return Object.entries(por).map(([categoria, importe]) => ({categoria, importe: Math.round(importe * 100) / 100}))
-      .sort((a, b) => b.importe - a.importe).slice(0, 8);
-  }
-});
+  });
+}
 
 // ---- Dibujos ----
 const okRow = (id) => { const g = dash.data(id); return {g, row: g.status === 'ok' ? g.data[0] : null}; };
@@ -97,7 +101,8 @@ for (const [name, src, field] of [
   ['s-caja', 'caja', 'caja_propia'], ['caja-total', 'caja', 'caja_propia'], ['caja-total2', 'caja', 'caja_propia'],
   ['caja-bancos', 'caja', 'saldo_bancos'], ['caja-anticipos', 'caja', 'anticipos_2027'], ['caja-deuda', 'caja', 'deuda_propietarios'],
   ['k-ing', 'kpis', 'ing'], ['k-ret', 'kpis', 'retenido'], ['k-gas', 'kpis', 'gas'], ['k-deu', 'kpis', 'deu'], ['k-res', 'kpis', 'resultado'],
-  ['k-cob', 'kpis', 'cob'], ['k-pag', 'kpis', 'pag']
+  ['k-cob', 'kpis', 'cob'], ['k-pag', 'kpis', 'pag'],
+  ['k27-ing', 'kpis27', 'ing'], ['k27-ret', 'kpis27', 'retenido'], ['k27-gas', 'kpis27', 'gas'], ['k27-deu', 'kpis27', 'deu'], ['k27-res', 'kpis27', 'resultado']
 ]) {
   dash.draw(name, (el) => {
     const {g, row} = okRow(src);
@@ -209,8 +214,8 @@ dash.draw('t-recientes', (el) => fillTable(el, dash.data('recientes'), (tr, r) =
   money(tr, r.importe);
 }, 4, 'Sin movimientos.'));
 
-dash.draw('cats', (el) => {
-  const g = dash.data('categorias');
+function catsDraw(el, id) {
+  const g = dash.data(id);
   el.classList.toggle('dash-skeleton', g.status === 'loading');
   el.replaceChildren();
   if (g.status === 'error') { el.textContent = 'No se pudieron cargar los gastos.'; return; }
@@ -225,7 +230,9 @@ dash.draw('cats', (el) => {
     const bar = document.createElement('i'); bar.style.width = (100 * d.importe / max) + '%'; bar.style.background = dash.colors[0];
     tr.append(bar); row.append(nm, vl, tr); el.append(row);
   });
-});
+}
+dash.draw('cats', (el) => catsDraw(el, 'categorias'));
+dash.draw('cats27', (el) => catsDraw(el, 'categorias27'));
 
 dash.draw('chart-mensual', (el) => {
   const g = dash.data('mensual');
@@ -508,11 +515,15 @@ dash.loader('cats_extra', {fn: ({answer}) => parseRows(answer)});
 dash.loader('presup_edit', {fn: ({answer}) => parseRows(answer)});
 dash.loader('movs_gas', {fn: ({answer}) => parseMov(answer)});
 
-const MODS = {ing: 'movs_ing', gas: 'movs_gas'};
+const MODS = {ing: 'movs_ing', gas: 'movs_gas', ing27: 'movs_ing27', gas27: 'movs_gas27'};
+const MODULOS = Object.keys(MODS);
+const BASE = (p) => (p.startsWith('gas') ? 'gas' : 'ing');
+const YEAR = (p) => (p.endsWith('27') ? '2027' : '2026');
+const activo = (p) => { const f = F[p]; return !!(f.grupo || f.cat || f.prov || f.mes || f.q || f.banco || f.ent || f.rev || f.ver); };
 const ENT_N = {vacacional: 'Vacacional', limpieza: 'Limpieza', mantenimiento: 'Mantenimiento', personal: 'Personal'};
 const F = {};
-function resetF(p) { F[p] = {q: '', mes: '', cat: '', grupo: '', prov: '', provAll: false, ver: false, banco: '', ent: '', tipo: p === 'ing' ? 'ing' : '', rev: false, n: 60}; }
-resetF('ing'); resetF('gas');
+function resetF(p) { F[p] = {q: '', mes: '', cat: '', grupo: '', prov: '', provAll: false, ver: false, banco: '', ent: '', tipo: BASE(p) === 'ing' ? 'ing' : '', rev: false, n: 60}; }
+for (const p of MODULOS) resetF(p);
 const slug = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60);
 
 function cambios() {
@@ -537,7 +548,7 @@ function rowsOf(p, skipCat, skipMes, skipProv) {
     if (!skipMes && f.mes && r.fecha.slice(0, 7) !== f.mes) return false;
     if (!skipCat && f.cat && catKey(p, r, cam) !== f.cat) return false;
     if (!skipCat && !skipProv && f.prov && (r.proveedor || 'Sin identificar') !== f.prov) return false;
-    if (!skipCat && f.grupo && (p === 'ing' ? grupoDeI : grupoDe)(catKey(p, r, cam)).id !== f.grupo) return false;
+    if (!skipCat && f.grupo && (BASE(p) === 'ing' ? grupoDeI : grupoDe)(catKey(p, r, cam)).id !== f.grupo) return false;
     if (q && !(`${r.descripcion} ${catKey(p, r, cam)} ${r.banco} ${r.importe}`.toLowerCase().includes(q))) return false;
     return true;
   });
@@ -546,11 +557,11 @@ function catList(p) {
   const g = dash.data(MODS[p]); const s = new Set();
   if (g.status === 'ok') for (const r of g.data) s.add(r.categoria || 'Sin categoría');
   const x = dash.data('cats_extra');
-  if (x.status === 'ok') for (const r of x.data) if (r.tipo === p) s.add(r.nombre);
-  const cam = cambios(); for (const k of Object.keys(cam)) if (cam[k].modulo === p) s.add(cam[k].categoria);
+  if (x.status === 'ok') for (const r of x.data) if (r.tipo === BASE(p)) s.add(r.nombre);
+  const cam = cambios(); for (const k of Object.keys(cam)) if (cam[k].modulo === BASE(p)) s.add(cam[k].categoria);
   return [...s].sort((a, b) => a.localeCompare(b, 'es'));
 }
-function refresh(p) { for (const n of ['hero', 'grupos', 'subcats', 'chart', 'prov', 'provdet', 'lista', 'count', 'mes'].concat(p === 'ing' ? ['tipo'] : [])) dash.draw(`${p}-${n}`); }
+function refresh(p) { for (const n of ['hero', 'grupos', 'subcats', 'chart', 'prov', 'provdet', 'lista', 'count', 'mes'].concat(BASE(p) === 'ing' ? ['tipo'] : [])) dash.draw(`${p}-${n}`); }
 
 for (const el of document.querySelectorAll('[data-q]')) el.oninput = () => { const p = el.dataset.q; F[p].q = el.value; F[p].n = 60; refresh(p); };
 for (const el of document.querySelectorAll('[data-f]')) el.onchange = () => {
@@ -567,7 +578,7 @@ for (const el of document.querySelectorAll('[data-newcat]')) el.onclick = async 
   const p = el.dataset.newcat; const inp = document.querySelector(`[data-newcat-in="${p}"]`);
   const nombre = inp.value.trim(); if (!nombre) return;
   let ok = true;
-  try { const db = await mvDB(); await db.doc(`data/clasif/categorias/${p}_${slug(nombre)}`).set({id: `${p}_${slug(nombre)}`, tipo: p, nombre}); inp.value = ''; } catch { ok = false; }
+  try { const db = await mvDB(); await db.doc(`data/clasif/categorias/${BASE(p)}_${slug(nombre)}`).set({id: `${BASE(p)}_${slug(nombre)}`, tipo: BASE(p), nombre}); inp.value = ''; } catch { ok = false; }
   for (const n of document.querySelectorAll(`#mod-${p} .mv-unsaved`)) n.hidden = ok;
 };
 // pestañas
@@ -581,7 +592,8 @@ function irA(tab, neg, sub) {
   for (const s of document.querySelectorAll('[data-vista]')) s.hidden = s.dataset.vista !== tab;
   for (const s of document.querySelectorAll('[data-pvall]')) s.hidden = tab !== 'prev' || NEG !== 'emp';
   for (const s of document.querySelectorAll('[data-pvbiz]')) s.hidden = tab !== 'prev' || NEG === 'emp' || s.dataset.pvbiz !== SUB;
-  try { dash.setLink(tab === 'resumen' ? 'resumen' : tab === 'ing' ? 'ingresos' : tab === 'gas' ? 'gastos' : NEG_HASH[NEG] + (NEG === 'emp' ? '' : SUB_HASH[SUB])); } catch {}
+  const LINKS = {resumen: '2026', ing: '2026-ingresos', gas: '2026-gastos', r27: '2027', ing27: '2027-ingresos', gas27: '2027-gastos'};
+  try { dash.setLink(LINKS[tab] || (NEG_HASH[NEG] + (NEG === 'emp' ? '' : SUB_HASH[SUB]))); } catch {}
   dash.redrawAll();
   window.scrollTo({top: 0});
 }
@@ -592,7 +604,7 @@ async function guardar(p, r, cat, ent) {
   try {
     const db = await mvDB(); const ref = db.doc(`data/clasif/cambios/${r.id}`);
     if (same) await ref.delete();
-    else await ref.set({id: r.id, modulo: p, categoria: cat, entidad: ent, antes_categoria: r.categoria || '', antes_entidad: r.entidad || '', fecha: r.fecha, banco: r.banco, importe: r.importe, tipo: r.tipo, descripcion: r.descripcion, en: new Date().toISOString()});
+    else await ref.set({id: r.id, modulo: BASE(p), categoria: cat, entidad: ent, antes_categoria: r.categoria || '', antes_entidad: r.entidad || '', fecha: r.fecha, banco: r.banco, importe: r.importe, tipo: r.tipo, descripcion: r.descripcion, en: new Date().toISOString()});
   } catch { ok = false; }
   for (const n of document.querySelectorAll(`#mod-${p} .mv-unsaved`)) n.hidden = ok;
 }
@@ -603,7 +615,7 @@ function mkSelect(opts, value, onchange) {
   s.value = value; s.onchange = () => onchange(s.value); return s;
 }
 
-for (const p of ['ing', 'gas']) {
+for (const p of MODULOS) {
   dash.draw(`${p}-mes`, (el) => {
     const g = dash.data(MODS[p]); const ms = new Set();
     if (g.status === 'ok') for (const r of g.data) ms.add(r.fecha.slice(0, 7));
@@ -614,7 +626,7 @@ for (const p of ['ing', 'gas']) {
     const g = dash.data(MODS[p]);
     const more = document.querySelector(`[data-more="${p}"]`);
     if (g.status !== 'ok') { el.textContent = '—'; if (more) more.hidden = true; return; }
-    if ((p === 'gas' && !gasActivo()) || (p === 'ing' && !ingActivo())) { el.textContent = ''; if (more) more.hidden = true; return; }
+    if (!activo(p)) { el.textContent = ''; if (more) more.hidden = true; return; }
     const rows = rowsOf(p, false); const n = Math.min(F[p].n, rows.length);
     el.textContent = `Mostrando ${n} de ${rows.length} movimientos`;
     if (more) more.hidden = rows.length <= F[p].n;
@@ -646,21 +658,22 @@ const statusMsg = (el, g, txt) => {
   return g.status !== 'ok';
 };
 function heroDonut(p, el) {
-  const isG = p === 'gas'; const grp = isG ? grupoDe : grupoDeI; const f = F[p];
+  const isG = BASE(p) === 'gas'; const grp = isG ? grupoDe : grupoDeI; const f = F[p]; const Y = YEAR(p);
   const g = dash.data(MODS[p]); el.replaceChildren();
   if (statusMsg(el, g, isG ? 'No se pudieron cargar los gastos.' : 'No se pudieron cargar los ingresos.')) return;
   const rows = rowsOf(p, false); const cam = cambios();
   const tot = rows.reduce((a, r) => a + r.importe, 0);
   const left = document.createElement('div');
   const l = document.createElement('p'); l.className = 'mv-label';
-  l.textContent = isG ? (f.grupo || f.mes || f.cat ? 'Gastos con la selección' : 'Gastos de 2026') : (f.grupo || f.mes || f.cat ? 'Ingresos con la selección' : (f.tipo === 'cob' ? 'Cobros de reservas 2026' : f.tipo === 'ing' ? 'Ingresos propios de 2026' : 'Todo lo cobrado en 2026'));
+  l.textContent = isG ? (f.grupo || f.mes || f.cat ? 'Gastos con la selección' : 'Gastos de ' + Y) : (f.grupo || f.mes || f.cat ? 'Ingresos con la selección' : (f.tipo === 'cob' ? 'Cobros de reservas ' + Y : f.tipo === 'ing' ? 'Ingresos propios de ' + Y : 'Todo lo cobrado en ' + Y));
   const big = document.createElement('p'); big.className = 'big'; big.textContent = eur(tot);
   const sub = document.createElement('p'); sub.className = 'mv-sub';
   sub.textContent = isG ? `${rows.length} movimientos · incluye nóminas, impuestos, nave, software y cuotas de deuda` : (f.tipo === 'cob' ? `${rows.length} cobros · es dinero de los propietarios, no ingreso propio` : `${rows.length} movimientos · limpiezas, facturas, servicios a propietarios e inversiones`);
   const chips = document.createElement('div'); chips.className = 'chips';
-  const rev = rows.filter((r) => r.revisar).length; const props = Object.values(cam).filter((c) => c.modulo === p).length;
+  const rev = rows.filter((r) => r.revisar).length; const props = Object.values(cam).filter((c) => c.modulo === BASE(p)).length;
   for (const [txt, cls] of [[`${rev} por revisar`, rev ? 'warn' : ''], [`${props} cambios propuestos`, props ? 'warn' : '']]) { const c = document.createElement('span'); c.className = 'mv-chip ' + cls; c.textContent = txt; chips.append(c); }
   left.append(l, big, sub, chips);
+  if (!g.data.length) left.append(pvmk('p', `Todavía no hay movimientos de ${Y}. Se irán añadiendo solos cada día desde Holded.`, 'mv-note'));
   const all = rowsOf(p, true); const m = new Map();
   for (const r of all) { const gr = grp(catKey(p, r, cam)); m.set(gr.id, {...gr, v: (m.get(gr.id)?.v || 0) + r.importe}); }
   const data = [...m.values()].filter((o) => o.v > 0).sort((a, b) => b.v - a.v);
@@ -676,7 +689,7 @@ function heroDonut(p, el) {
   el.append(left, svg.node());
 }
 function grupoCards(p, el) {
-  const grp = p === 'gas' ? grupoDe : grupoDeI; const f = F[p];
+  const grp = BASE(p) === 'gas' ? grupoDe : grupoDeI; const f = F[p];
   const g = dash.data(MODS[p]); el.replaceChildren();
   if (statusMsg(el, g, 'No se pudieron cargar los movimientos.')) return;
   const rows = rowsOf(p, true); const cam = cambios(); const m = new Map();
@@ -694,7 +707,7 @@ function grupoCards(p, el) {
   }
 }
 function subcats(p, el) {
-  const grp = p === 'gas' ? grupoDe : grupoDeI; const LIST = p === 'gas' ? GRUPOS : GRUPOS_I; const f = F[p];
+  const grp = BASE(p) === 'gas' ? grupoDe : grupoDeI; const LIST = BASE(p) === 'gas' ? GRUPOS : GRUPOS_I; const f = F[p];
   const g = dash.data(MODS[p]); el.replaceChildren();
   if (g.status !== 'ok' || !f.grupo) return;
   const rows = rowsOf(p, true); const cam = cambios(); const m = new Map();
@@ -710,7 +723,7 @@ function subcats(p, el) {
   x.onclick = () => { f.grupo = ''; f.cat = ''; refresh(p); }; el.append(x);
 }
 function stackChart(p, el) {
-  const grp = p === 'gas' ? grupoDe : grupoDeI; const LIST = p === 'gas' ? GRUPOS : GRUPOS_I; const f = F[p];
+  const grp = BASE(p) === 'gas' ? grupoDe : grupoDeI; const LIST = BASE(p) === 'gas' ? GRUPOS : GRUPOS_I; const f = F[p];
   const g = dash.data(MODS[p]); el.replaceChildren();
   if (statusMsg(el, g, 'No se pudo dibujar el gráfico.')) return;
   const rows = rowsOf(p, true, true); const cam = cambios();
@@ -737,10 +750,11 @@ function stackChart(p, el) {
     .on('click', (ev, o) => { f.mes = f.mes === o.mes ? '' : o.mes; f.n = 60; refresh(p); });
 }
 function movList(p, el) {
-  const isG = p === 'gas'; const grp = isG ? grupoDe : grupoDeI; const f = F[p];
+  const isG = BASE(p) === 'gas'; const grp = isG ? grupoDe : grupoDeI; const f = F[p];
   const g = dash.data(MODS[p]); el.replaceChildren();
   if (statusMsg(el, g, 'No se pudieron cargar los movimientos.')) return;
-  if (!(isG ? gasActivo() : ingActivo())) {
+  if (!g.data.length) return;
+  if (!activo(p)) {
     const d = document.createElement('p'); d.className = 'mv-empty'; d.textContent = `Elige arriba un grupo, un ${isG ? 'servicio' : 'cliente'} o un mes para ver sus movimientos, o búscalo por nombre.`;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'mv-btn'; b.textContent = 'Ver todos los movimientos'; b.onclick = () => { f.ver = true; refresh(p); };
     el.append(d, b); return;
@@ -780,7 +794,7 @@ function movList(p, el) {
   }
 }
 function provTable(p, el) {
-  const isG = p === 'gas'; const grp = isG ? grupoDe : grupoDeI; const f = F[p];
+  const isG = BASE(p) === 'gas'; const grp = isG ? grupoDe : grupoDeI; const f = F[p];
   const g = dash.data(MODS[p]); el.replaceChildren();
   if (statusMsg(el, g, 'No se pudieron cargar los datos.')) return;
   const rows = rowsOf(p, false, true, true); const cam = cambios();
@@ -834,7 +848,7 @@ function provTable(p, el) {
   }
 }
 function provDet(p, el) {
-  const isG = p === 'gas'; const f = F[p];
+  const isG = BASE(p) === 'gas'; const f = F[p];
   const g = dash.data(MODS[p]); el.replaceChildren();
   if (g.status !== 'ok' || !f.prov) { el.className = ''; return; }
   el.className = 'mv-card';
@@ -849,8 +863,6 @@ function provDet(p, el) {
   wrap.append(x); el.append(wrap);
 }
 
-function gasActivo() { const f = F.gas; return !!(f.grupo || f.cat || f.prov || f.mes || f.q || f.banco || f.ent || f.rev || f.ver); }
-function ingActivo() { const f = F.ing; return !!(f.grupo || f.cat || f.prov || f.mes || f.q || f.banco || f.ent || f.rev || f.ver); }
 const kfmt = (v) => (Math.abs(v) >= 1000 ? (v / 1000).toFixed(1).replace('.', ',') + 'k' : String(Math.round(v)));
 const GRUPOS_I = [
   {id: 'limpieza', n: 'Limpieza y facturas', e: '🧹', cats: ['Facturas y limpiezas cobradas', 'Servicios de limpieza']},
@@ -863,7 +875,7 @@ function grupoDeI(cat) {
   let i = GRUPOS_I.findIndex((g) => g.cats.includes(cat)); if (i < 0) i = GRUPOS_I.length - 1;
   return {...GRUPOS_I[i], i, color: GCOL(i)};
 }
-for (const p of ['ing', 'gas']) {
+for (const p of MODULOS) {
   dash.draw(`${p}-hero`, (el) => heroDonut(p, el));
   dash.draw(`${p}-grupos`, (el) => grupoCards(p, el));
   dash.draw(`${p}-subcats`, (el) => subcats(p, el));
@@ -872,12 +884,12 @@ for (const p of ['ing', 'gas']) {
   dash.draw(`${p}-prov`, (el) => provTable(p, el));
   dash.draw(`${p}-provdet`, (el) => provDet(p, el));
 }
-dash.draw('ing-tipo', (el) => {
+for (const p of ['ing', 'ing27']) dash.draw(`${p}-tipo`, (el) => {
   el.replaceChildren();
   const h = document.createElement('span'); h.className = 'mv-sub'; h.textContent = 'Ver:'; el.append(h);
   for (const [v, l] of [['ing', 'Ingresos propios'], ['cob', 'Cobros de reservas (dinero de propietarios)'], ['', 'Todo junto']]) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'mv-pill'; b.setAttribute('aria-pressed', String(F.ing.tipo === v)); b.textContent = l;
-    b.onclick = () => { F.ing.tipo = v; F.ing.grupo = ''; F.ing.cat = ''; F.ing.prov = ''; F.ing.n = 60; refresh('ing'); };
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'mv-pill'; b.setAttribute('aria-pressed', String(F[p].tipo === v)); b.textContent = l;
+    b.onclick = () => { F[p].tipo = v; F[p].grupo = ''; F[p].cat = ''; F[p].prov = ''; F[p].n = 60; refresh(p); };
     el.append(b);
   }
 });
@@ -1406,10 +1418,60 @@ function pvDetailView(el, which) {
 dash.draw('pv-ing', (el) => pvDetailView(el, 'ing'));
 dash.draw('pv-gas', (el) => pvDetailView(el, 'gas'));
 
+// ---- 2027 real frente a previsto ----
+function r27Rows() {
+  const g = dash.data('mensual27'); const m = pvModel(PV);
+  if (g.status !== 'ok') return null;
+  const real = {}; for (const r of g.data) real[r.mes] = r;
+  return MES.map((mm, i) => { const k = '2027-' + String(i + 1).padStart(2, '0'); const r = real[k]; return {i, mes: mm, real: r ? r.neto : null, prev: m ? m.rows[i].neto : null}; });
+}
+dash.draw('r27-vacio', (el) => { const g = dash.data('mensual27'); el.style.display = g.status === 'ok' && !g.data.length ? '' : 'none'; });
+dash.draw('r27-chart', (el) => {
+  el.replaceChildren();
+  const rows = r27Rows(); if (!rows) return;
+  const W = Math.max(300, el.clientWidth || 640), H = 280, mg = {l: 48, r: 10, t: 12, b: 26};
+  const cR = dash.colors[0], cP = 'var(--color-fg-muted)';
+  const lg = pvmk('div', null, 'lg');
+  for (const [c, t] of [[cR, 'Real'], [cP, 'Previsto']]) { const s = pvmk('span'); const i = pvmk('i'); i.style.background = c; s.append(i, t); lg.append(s); }
+  el.append(lg);
+  const vals = rows.flatMap((r) => [r.real || 0, r.prev || 0, 0]);
+  const y = d3.scaleLinear().domain([Math.min(...vals), Math.max(1, ...vals)]).nice().range([H - mg.b, mg.t]);
+  const x0 = d3.scaleBand().domain(MES).range([mg.l, W - mg.r]).padding(0.2);
+  const x1 = d3.scaleBand().domain(['p', 'r']).range([0, x0.bandwidth()]).padding(0.08);
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', 'Resultado real frente a previsto por mes');
+  svg.append('g').selectAll('line').data(y.ticks(5)).join('line').attr('x1', mg.l).attr('x2', W - mg.r).attr('y1', y).attr('y2', y).style('stroke', 'var(--cds-chart-grid)');
+  svg.append('g').selectAll('text').data(y.ticks(5)).join('text').attr('x', mg.l - 6).attr('y', y).attr('dy', '0.32em').attr('text-anchor', 'end').style('fill', 'var(--cds-text-secondary)').style('font-size', '11px').text((v) => (Math.abs(v) >= 1000 ? Math.round(v / 1000) + ' k' : v));
+  svg.append('g').selectAll('text').data(MES).join('text').attr('x', (mm) => x0(mm) + x0.bandwidth() / 2).attr('y', H - 8).attr('text-anchor', 'middle').style('fill', 'var(--cds-text-secondary)').style('font-size', '11px').text((mm) => mm);
+  svg.append('line').attr('x1', mg.l).attr('x2', W - mg.r).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--color-fg-muted)');
+  const bars = (key, sub, col, op) => svg.append('g').selectAll('rect').data(rows.filter((r) => r[key] !== null)).join('rect').attr('x', (r) => x0(r.mes) + x1(sub)).attr('width', x1.bandwidth()).attr('y', (r) => Math.min(y(r[key]), y(0))).attr('height', (r) => Math.abs(y(r[key]) - y(0))).attr('rx', 2).style('fill', col).style('opacity', op);
+  bars('prev', 'p', cP, 0.45); bars('real', 'r', cR, 1);
+  const tip = pvmk('div', null, 'mv-tip'); tip.hidden = true; el.style.position = 'relative'; el.append(tip);
+  svg.append('g').selectAll('rect').data(rows).join('rect').attr('x', (r) => x0(r.mes) - 4).attr('width', x0.step()).attr('y', mg.t).attr('height', H - mg.t - mg.b).attr('fill', 'transparent')
+    .on('pointermove', (ev, r) => { tip.hidden = false; tip.textContent = `${MES_LARGO[r.i]}: real ${r.real === null ? '—' : pvSign(r.real)} · previsto ${r.prev === null ? '—' : pvSign(r.prev)}`; const b = el.getBoundingClientRect(); tip.style.left = Math.min(Math.max(0, W - 300), Math.max(0, ev.clientX - b.left + 8)) + 'px'; tip.style.top = Math.max(0, ev.clientY - b.top - 34) + 'px'; })
+    .on('pointerleave', () => { tip.hidden = true; });
+});
+dash.draw('r27-tabla', (el) => {
+  el.replaceChildren();
+  const rows = r27Rows(); if (!rows) return;
+  const tb = pvmk('table', null, 'mv-pm'); const hr = tb.createTHead().insertRow(); hr.append(pvmk('th', ''));
+  for (const mm of MES) hr.append(pvmk('th', mm)); hr.append(pvmk('th', 'Año'));
+  const body = tb.createTBody();
+  const add = (label, fn, opts = {}) => {
+    const r = body.insertRow(); if (opts.sum) r.className = 'sum'; const n = r.insertCell(); n.className = 'nm'; n.textContent = label; let t = 0, any = false;
+    for (const x of rows) { const v = fn(x); const td = r.insertCell(); td.className = 'c' + (v !== null && v < -0.5 && opts.color ? ' neg' : ''); if (v === null) { td.textContent = '·'; td.style.color = 'var(--color-fg-muted)'; } else { td.textContent = Math.abs(v) < 0.5 ? '0' : kfmt(v); t += v; any = true; } }
+    const tt = r.insertCell(); tt.className = 'tt'; tt.textContent = any ? pvSign(t) : '—';
+  };
+  add('Previsto', (x) => x.prev);
+  add('Real', (x) => x.real, {color: true});
+  add('Diferencia', (x) => (x.real === null || x.prev === null ? null : x.real - x.prev), {sum: true, color: true});
+  el.append(tb);
+});
+
 // Abrir la sección que indica el enlace
 {
   const h = (location.hash || '').replace('#', '');
-  if (h === 'ingresos') irA('ing'); else if (h === 'gastos') irA('gas');
+  const TABS = {'2026': 'resumen', resumen: 'resumen', '2026-ingresos': 'ing', ingresos: 'ing', '2026-gastos': 'gas', gastos: 'gas', '2027': 'r27', '2027-ingresos': 'ing27', '2027-gastos': 'gas27'};
+  if (TABS[h]) irA(TABS[h]);
   else if (h === 'prevision-2027') irA('prev', 'emp');
   else {
     const mm = h.match(/^prevision-(vacacional|limpieza|mantenimiento)(?:-(ingresos|gastos))?$/);
