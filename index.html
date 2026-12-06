@@ -146,7 +146,7 @@ async function start(session) {
   $('who').textContent = 'Conectado como ' + session.user.email;
   if (started) return; started = true;
   try {
-    const [html, js] = await Promise.all([fetch('app.html?v=2', {cache: 'no-store'}).then((r) => r.text()), fetch('app.js?v=2', {cache: 'no-store'}).then((r) => r.text())]);
+    const [html, js] = await Promise.all([fetch('app.html?v=3', {cache: 'no-store'}).then((r) => r.text()), fetch('app.js?v=3', {cache: 'no-store'}).then((r) => r.text())]);
     $('app').innerHTML = html;
     const s = document.createElement('script'); s.textContent = js; document.body.append(s);
     const ok = await Promise.all(DATASETS.map(load));

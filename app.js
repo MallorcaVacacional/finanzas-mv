@@ -590,6 +590,11 @@ function irA(tab, neg, sub) {
   if (tab === 'prev' && neg) { NEG = neg; SUB = neg === 'emp' ? 'dash' : (sub || 'dash'); }
   for (const b of document.querySelectorAll('.mv-tab')) b.setAttribute('aria-pressed', String(b.dataset.tab === tab && (tab !== 'prev' || (b.dataset.neg === NEG && (b.dataset.sub || 'dash') === SUB))));
   for (const s of document.querySelectorAll('[data-vista]')) s.hidden = s.dataset.vista !== tab;
+  const grupo = {resumen: '2026', ing: '2026', gas: '2026', r27: '2027', ing27: '2027', gas27: '2027', prev: 'prev'}[tab];
+  for (const s of document.querySelectorAll('[data-grupo]')) s.hidden = s.dataset.grupo !== grupo;
+  for (const s of document.querySelectorAll('[data-biz]')) s.hidden = !(tab === 'prev' && NEG === s.dataset.biz);
+  for (const b of document.querySelectorAll('.mv-tab[aria-expanded]')) b.setAttribute('aria-expanded', String(({resumen: '2026', r27: '2027', prev: 'prev'})[b.dataset.tab] === grupo));
+  for (const b of document.querySelectorAll('.mv-tab[data-neg]:not([data-sub]):not([aria-expanded])')) b.classList.toggle('open', tab === 'prev' && NEG === b.dataset.neg);
   for (const s of document.querySelectorAll('[data-pvall]')) s.hidden = tab !== 'prev' || NEG !== 'emp';
   for (const s of document.querySelectorAll('[data-pvbiz]')) s.hidden = tab !== 'prev' || NEG === 'emp' || s.dataset.pvbiz !== SUB;
   const LINKS = {resumen: '2026', ing: '2026-ingresos', gas: '2026-gastos', r27: '2027', ing27: '2027-ingresos', gas27: '2027-gastos'};
@@ -1471,7 +1476,7 @@ dash.draw('r27-tabla', (el) => {
 {
   const h = (location.hash || '').replace('#', '');
   const TABS = {'2026': 'resumen', resumen: 'resumen', '2026-ingresos': 'ing', ingresos: 'ing', '2026-gastos': 'gas', gastos: 'gas', '2027': 'r27', '2027-ingresos': 'ing27', '2027-gastos': 'gas27'};
-  if (TABS[h]) irA(TABS[h]);
+  if (TABS[h] || !h) irA(TABS[h] || 'resumen');
   else if (h === 'prevision-2027') irA('prev', 'emp');
   else {
     const mm = h.match(/^prevision-(vacacional|limpieza|mantenimiento)(?:-(ingresos|gastos))?$/);

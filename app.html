@@ -82,6 +82,12 @@
 .mv-tab[aria-pressed="true"]{background:var(--color-fg);color:var(--color-bg);border-color:var(--color-fg)}
 .mv-subnav{display:flex;flex-direction:column;gap:6px;margin:0 0 4px 12px;padding-left:8px;border-left:2px solid var(--color-border-line)}
 .mv-subnav .mv-tab{font-size:var(--cds-font-size-caption);padding:8px 12px}
+.mv-tab[aria-expanded]{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mv-tab[aria-expanded]::after{content:"▸";font-size:12px;opacity:.6;transition:transform .15s}
+.mv-tab[aria-expanded="true"]::after{transform:rotate(90deg)}
+.mv-tab[data-neg]:not([data-sub]):not([aria-expanded]){display:flex;justify-content:space-between;align-items:center}
+.mv-tab[data-neg]:not([data-sub]):not([aria-expanded])::after{content:"▸";font-size:11px;opacity:.5}
+.mv-tab[data-neg].open::after{transform:rotate(90deg)}
 @media (max-width:760px){.mv-subnav{display:contents}}
 .mv-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .mv-filters .dash-select,.mv-filters input[type=search]{min-width:0;max-width:100%}
@@ -182,30 +188,30 @@ tr.mv-chg td{background:color-mix(in srgb,var(--color-warn) 12%,transparent)}
   </header>
 
   <nav class="mv-tabs" id="modulos" aria-label="Módulos">
-    <button type="button" class="mv-tab" data-tab="resumen" aria-pressed="true">📅 2026</button>
-    <div class="mv-subnav">
+    <button type="button" class="mv-tab" data-tab="resumen" aria-pressed="true" aria-expanded="true">📅 2026</button>
+    <div class="mv-subnav" data-grupo="2026">
       <button type="button" class="mv-tab" data-tab="ing" aria-pressed="false">Ingresos</button>
       <button type="button" class="mv-tab" data-tab="gas" aria-pressed="false">Gastos</button>
     </div>
-    <button type="button" class="mv-tab" data-tab="r27" aria-pressed="false">📅 2027</button>
-    <div class="mv-subnav">
+    <button type="button" class="mv-tab" data-tab="r27" aria-pressed="false" aria-expanded="false">📅 2027</button>
+    <div class="mv-subnav" data-grupo="2027" hidden>
       <button type="button" class="mv-tab" data-tab="ing27" aria-pressed="false">Ingresos</button>
       <button type="button" class="mv-tab" data-tab="gas27" aria-pressed="false">Gastos</button>
     </div>
-    <button type="button" class="mv-tab" data-tab="prev" data-neg="emp" aria-pressed="false">Previsión 2027</button>
-    <div class="mv-subnav" id="prev-subs">
+    <button type="button" class="mv-tab" data-tab="prev" data-neg="emp" aria-pressed="false" aria-expanded="false">📈 Previsión 2027</button>
+    <div class="mv-subnav" id="prev-subs" data-grupo="prev" hidden>
       <button type="button" class="mv-tab" data-tab="prev" data-neg="vac" aria-pressed="false">🏖️ Vacacional</button>
-      <div class="mv-subnav">
+      <div class="mv-subnav" data-biz="vac" hidden>
         <button type="button" class="mv-tab" data-tab="prev" data-neg="vac" data-sub="ing" aria-pressed="false">Ingresos</button>
         <button type="button" class="mv-tab" data-tab="prev" data-neg="vac" data-sub="gas" aria-pressed="false">Gastos</button>
       </div>
       <button type="button" class="mv-tab" data-tab="prev" data-neg="lim" aria-pressed="false">🧺 Limpieza</button>
-      <div class="mv-subnav">
+      <div class="mv-subnav" data-biz="lim" hidden>
         <button type="button" class="mv-tab" data-tab="prev" data-neg="lim" data-sub="ing" aria-pressed="false">Ingresos</button>
         <button type="button" class="mv-tab" data-tab="prev" data-neg="lim" data-sub="gas" aria-pressed="false">Gastos</button>
       </div>
       <button type="button" class="mv-tab" data-tab="prev" data-neg="man" aria-pressed="false">🔧 Mantenimiento</button>
-      <div class="mv-subnav">
+      <div class="mv-subnav" data-biz="man" hidden>
         <button type="button" class="mv-tab" data-tab="prev" data-neg="man" data-sub="ing" aria-pressed="false">Ingresos</button>
         <button type="button" class="mv-tab" data-tab="prev" data-neg="man" data-sub="gas" aria-pressed="false">Gastos</button>
       </div>
