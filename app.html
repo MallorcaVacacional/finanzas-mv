@@ -87,7 +87,9 @@
 .mv-tab[aria-expanded="true"]::after{transform:rotate(90deg)}
 .mv-tab[data-neg]:not([data-sub]):not([aria-expanded]){display:flex;justify-content:space-between;align-items:center}
 .mv-tab[data-neg]:not([data-sub]):not([aria-expanded])::after{content:"▸";font-size:11px;opacity:.5}
-.mv-tab[data-neg].open::after{transform:rotate(90deg)}
+.mv-tab[data-neg].open::after,.mv-tab[data-neg27].open::after{transform:rotate(90deg)}
+.mv-tab[data-tab="r27"][data-neg27]:not([aria-expanded]){display:flex;justify-content:space-between;align-items:center}
+.mv-tab[data-tab="r27"][data-neg27]:not([aria-expanded])::after{content:"▸";font-size:11px;opacity:.5;transition:transform .15s}
 @media (max-width:760px){.mv-subnav{display:contents}}
 .mv-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .mv-filters .dash-select,.mv-filters input[type=search]{min-width:0;max-width:100%}
@@ -188,15 +190,23 @@ tr.mv-chg td{background:color-mix(in srgb,var(--color-warn) 12%,transparent)}
   </header>
 
   <nav class="mv-tabs" id="modulos" aria-label="Módulos">
-    <button type="button" class="mv-tab" data-tab="resumen" aria-pressed="true" aria-expanded="true">📅 2026</button>
-    <div class="mv-subnav" data-grupo="2026">
-      <button type="button" class="mv-tab" data-tab="ing" aria-pressed="false">Ingresos</button>
-      <button type="button" class="mv-tab" data-tab="gas" aria-pressed="false">Gastos</button>
-    </div>
-    <button type="button" class="mv-tab" data-tab="r27" aria-pressed="false" aria-expanded="false">📅 2027</button>
+    <button type="button" class="mv-tab" data-tab="r27" data-neg27="emp" aria-pressed="false" aria-expanded="false">📅 2027</button>
     <div class="mv-subnav" data-grupo="2027" hidden>
-      <button type="button" class="mv-tab" data-tab="ing27" aria-pressed="false">Ingresos</button>
-      <button type="button" class="mv-tab" data-tab="gas27" aria-pressed="false">Gastos</button>
+      <button type="button" class="mv-tab" data-tab="r27" data-neg27="vac" aria-pressed="false">🏖️ Vacacional</button>
+      <div class="mv-subnav" data-biz27="vac" hidden>
+        <button type="button" class="mv-tab" data-tab="ing27" data-neg27="vac" aria-pressed="false">Ingresos</button>
+        <button type="button" class="mv-tab" data-tab="gas27" data-neg27="vac" aria-pressed="false">Gastos</button>
+      </div>
+      <button type="button" class="mv-tab" data-tab="r27" data-neg27="lim" aria-pressed="false">🧺 Limpieza</button>
+      <div class="mv-subnav" data-biz27="lim" hidden>
+        <button type="button" class="mv-tab" data-tab="ing27" data-neg27="lim" aria-pressed="false">Ingresos</button>
+        <button type="button" class="mv-tab" data-tab="gas27" data-neg27="lim" aria-pressed="false">Gastos</button>
+      </div>
+      <button type="button" class="mv-tab" data-tab="r27" data-neg27="man" aria-pressed="false">🔧 Mantenimiento</button>
+      <div class="mv-subnav" data-biz27="man" hidden>
+        <button type="button" class="mv-tab" data-tab="ing27" data-neg27="man" aria-pressed="false">Ingresos</button>
+        <button type="button" class="mv-tab" data-tab="gas27" data-neg27="man" aria-pressed="false">Gastos</button>
+      </div>
     </div>
     <button type="button" class="mv-tab" data-tab="prev" data-neg="emp" aria-pressed="false" aria-expanded="false">📈 Previsión 2027</button>
     <div class="mv-subnav" id="prev-subs" data-grupo="prev" hidden>
@@ -215,6 +225,11 @@ tr.mv-chg td{background:color-mix(in srgb,var(--color-warn) 12%,transparent)}
         <button type="button" class="mv-tab" data-tab="prev" data-neg="man" data-sub="ing" aria-pressed="false">Ingresos</button>
         <button type="button" class="mv-tab" data-tab="prev" data-neg="man" data-sub="gas" aria-pressed="false">Gastos</button>
       </div>
+    </div>
+    <button type="button" class="mv-tab" data-tab="resumen" aria-pressed="true" aria-expanded="true">📅 2026</button>
+    <div class="mv-subnav" data-grupo="2026">
+      <button type="button" class="mv-tab" data-tab="ing" aria-pressed="false">Ingresos</button>
+      <button type="button" class="mv-tab" data-tab="gas" aria-pressed="false">Gastos</button>
     </div>
   </nav>
 
@@ -404,7 +419,7 @@ tr.mv-chg td{background:color-mix(in srgb,var(--color-warn) 12%,transparent)}
   </section>
 
   <section class="mv-sec" data-vista="r27" id="r27" hidden>
-    <div><h2 class="mv-h">2027 real</h2><p class="mv-sub">Lo que ha pasado de verdad en 2027, con los movimientos que llegan cada día desde Holded, frente a la previsión.</p></div>
+    <div><h2 class="mv-h" data-draw="r27-title">2027 real</h2><p class="mv-sub">Lo que ha pasado de verdad en 2027, con los movimientos que llegan cada día desde Holded, frente a la previsión.</p></div>
     <p class="mv-note" data-draw="r27-vacio">Todavía no hay movimientos de 2027. Este módulo se irá rellenando solo cada día con las transacciones que lleguen de Holded.</p>
     <div class="mv-kpis">
       <div class="mv-kpi" style="--k:var(--color-ok)"><p class="mv-label">Ingresos propios</p><div class="mv-kv" data-draw="k27-ing">—</div><p class="mv-ks">Facturas y limpiezas cobradas</p></div>
@@ -434,7 +449,6 @@ tr.mv-chg td{background:color-mix(in srgb,var(--color-warn) 12%,transparent)}
       <input type="search" class="mv-q" data-q="ing27" placeholder="Buscar un ingreso (cliente, importe…)" aria-label="Buscar">
       <select class="dash-select" data-draw="ing27-mes" aria-label="Mes"></select>
       <select class="dash-select" data-f="banco" data-p="ing27" aria-label="Banco"><option value="">Todos los bancos</option><option value="BBVA">BBVA</option><option value="Vivid">Vivid</option><option value="Renta 4">Renta 4</option></select>
-      <select class="dash-select" data-f="ent" data-p="ing27" aria-label="Negocio"><option value="">Todos los negocios</option><option value="vacacional">Vacacional</option><option value="limpieza">Limpieza</option><option value="mantenimiento">Mantenimiento</option><option value="personal">Personal</option></select>
       <label class="mv-chk"><input type="checkbox" data-f="rev" data-p="ing27"> Solo por revisar</label>
       <button type="button" class="mv-btn" data-reset="ing27">Quitar filtros</button>
     </div>
@@ -463,7 +477,6 @@ tr.mv-chg td{background:color-mix(in srgb,var(--color-warn) 12%,transparent)}
       <input type="search" class="mv-q" data-q="gas27" placeholder="Buscar un gasto (proveedor, importe…)" aria-label="Buscar">
       <select class="dash-select" data-draw="gas27-mes" aria-label="Mes"></select>
       <select class="dash-select" data-f="banco" data-p="gas27" aria-label="Banco"><option value="">Todos los bancos</option><option value="BBVA">BBVA</option><option value="Vivid">Vivid</option><option value="Renta 4">Renta 4</option></select>
-      <select class="dash-select" data-f="ent" data-p="gas27" aria-label="Negocio"><option value="">Todos los negocios</option><option value="vacacional">Vacacional</option><option value="limpieza">Limpieza</option><option value="mantenimiento">Mantenimiento</option><option value="personal">Personal</option></select>
       <label class="mv-chk"><input type="checkbox" data-f="rev" data-p="gas27"> Solo por revisar</label>
       <button type="button" class="mv-btn" data-reset="gas27">Quitar filtros</button>
     </div>

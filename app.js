@@ -39,11 +39,14 @@ dash.calc('caja', {
     return [{saldo_bancos: r2(total), anticipos_2027: anticipos, deuda_propietarios: deuda, caja_propia: r2(total - anticipos - deuda), sincronizada: sync}];
   }
 });
+const ENT_OF = {vac: 'vacacional', lim: 'limpieza', man: 'mantenimiento'};
+const neg27 = () => dash.params().neg27 || 'emp';
+const entDe = (year) => (year === '2027' ? (ENT_OF[neg27()] || 'empresa') : (dash.params().entidad || 'empresa'));
 for (const [suf, year] of [['', '2026'], ['27', '2027']]) {
   dash.calc('kpis' + suf, {
     inputs: ['resumen'],
     fn: (resumen) => {
-      const e = dash.params().entidad || 'empresa';
+      const e = entDe(year);
       const r2 = (x) => Math.round(x * 100) / 100;
       const s = {ing: 0, gas: 0, deu: 0, cob: 0, pag: 0};
       for (const r of resumen) {
@@ -58,7 +61,7 @@ for (const [suf, year] of [['', '2026'], ['27', '2027']]) {
   dash.calc('mensual' + suf, {
     inputs: ['resumen'],
     fn: (resumen) => {
-      const e = dash.params().entidad || 'empresa';
+      const e = entDe(year);
       const r2 = (x) => Math.round(x * 100) / 100;
       const rs = resumen.filter((r) => String(r.mes).startsWith(year));
       const meses = [...new Set(rs.map((r) => r.mes))].sort();
@@ -81,7 +84,7 @@ for (const [suf, year] of [['', '2026'], ['27', '2027']]) {
   dash.calc('categorias' + suf, {
     inputs: ['resumen'],
     fn: (resumen) => {
-      const e = dash.params().entidad || 'empresa';
+      const e = entDe(year);
       const por = {};
       for (const r of resumen) {
         if (r.tipo !== 'gas' || !String(r.mes).startsWith(year)) continue;
@@ -536,7 +539,7 @@ const entKey = (r, cam) => (cam[r.id] ? cam[r.id].entidad : r.entidad) || '';
 function rowsOf(p, skipCat, skipMes, skipProv) {
   const g = dash.data(MODS[p]);
   if (g.status !== 'ok') return [];
-  const cam = cambios(); const f = F[p]; const top = dash.params().entidad || 'empresa';
+  const cam = cambios(); const f = F[p]; const top = p.endsWith('27') ? (ENT_OF[neg27()] || 'empresa') : (dash.params().entidad || 'empresa');
   const q = f.q.trim().toLowerCase();
   return g.data.filter((r) => {
     const e = entKey(r, cam);
@@ -586,23 +589,29 @@ let NEG = 'emp';
 let SUB = 'dash';
 const NEG_HASH = {emp: 'prevision-2027', vac: 'prevision-vacacional', lim: 'prevision-limpieza', man: 'prevision-mantenimiento'};
 const SUB_HASH = {dash: '', ing: '-ingresos', gas: '-gastos'};
-function irA(tab, neg, sub) {
+function irA(tab, neg, sub, n27) {
   if (tab === 'prev' && neg) { NEG = neg; SUB = neg === 'emp' ? 'dash' : (sub || 'dash'); }
-  for (const b of document.querySelectorAll('.mv-tab')) b.setAttribute('aria-pressed', String(b.dataset.tab === tab && (tab !== 'prev' || (b.dataset.neg === NEG && (b.dataset.sub || 'dash') === SUB))));
+  if (['r27', 'ing27', 'gas27'].includes(tab) && n27 && n27 !== neg27()) { for (const p of ['ing27', 'gas27']) resetF(p); dash.setParams({neg27: n27}); }
+  const N27 = neg27();
+  for (const b of document.querySelectorAll('.mv-tab')) b.setAttribute('aria-pressed', String(b.dataset.tab === tab && (tab !== 'prev' || (b.dataset.neg === NEG && (b.dataset.sub || 'dash') === SUB)) && (!b.dataset.neg27 || b.dataset.neg27 === N27)));
   for (const s of document.querySelectorAll('[data-vista]')) s.hidden = s.dataset.vista !== tab;
   const grupo = {resumen: '2026', ing: '2026', gas: '2026', r27: '2027', ing27: '2027', gas27: '2027', prev: 'prev'}[tab];
   for (const s of document.querySelectorAll('[data-grupo]')) s.hidden = s.dataset.grupo !== grupo;
   for (const s of document.querySelectorAll('[data-biz]')) s.hidden = !(tab === 'prev' && NEG === s.dataset.biz);
   for (const b of document.querySelectorAll('.mv-tab[aria-expanded]')) b.setAttribute('aria-expanded', String(({resumen: '2026', r27: '2027', prev: 'prev'})[b.dataset.tab] === grupo));
   for (const b of document.querySelectorAll('.mv-tab[data-neg]:not([data-sub]):not([aria-expanded])')) b.classList.toggle('open', tab === 'prev' && NEG === b.dataset.neg);
+  const en27 = ['r27', 'ing27', 'gas27'].includes(tab);
+  for (const s of document.querySelectorAll('[data-biz27]')) s.hidden = !(en27 && N27 === s.dataset.biz27);
+  for (const b of document.querySelectorAll('.mv-tab[data-tab="r27"][data-neg27]:not([aria-expanded])')) b.classList.toggle('open', en27 && N27 === b.dataset.neg27);
   for (const s of document.querySelectorAll('[data-pvall]')) s.hidden = tab !== 'prev' || NEG !== 'emp';
   for (const s of document.querySelectorAll('[data-pvbiz]')) s.hidden = tab !== 'prev' || NEG === 'emp' || s.dataset.pvbiz !== SUB;
-  const LINKS = {resumen: '2026', ing: '2026-ingresos', gas: '2026-gastos', r27: '2027', ing27: '2027-ingresos', gas27: '2027-gastos'};
+  const N27H = {emp: '', vac: '-vacacional', lim: '-limpieza', man: '-mantenimiento'}[N27];
+  const LINKS = {resumen: '2026', ing: '2026-ingresos', gas: '2026-gastos', r27: '2027' + N27H, ing27: '2027' + N27H + '-ingresos', gas27: '2027' + N27H + '-gastos'};
   try { dash.setLink(LINKS[tab] || (NEG_HASH[NEG] + (NEG === 'emp' ? '' : SUB_HASH[SUB]))); } catch {}
   dash.redrawAll();
   window.scrollTo({top: 0});
 }
-for (const b of document.querySelectorAll('.mv-tab')) b.onclick = () => irA(b.dataset.tab, b.dataset.neg, b.dataset.sub);
+for (const b of document.querySelectorAll('.mv-tab')) b.onclick = () => irA(b.dataset.tab, b.dataset.neg, b.dataset.sub, b.dataset.neg27);
 async function guardar(p, r, cat, ent) {
   const same = cat === (r.categoria || 'Sin categoría') && ent === (r.entidad || '');
   let ok = true;
@@ -662,6 +671,7 @@ const statusMsg = (el, g, txt) => {
   if (g.status === 'error') { el.textContent = txt; return true; }
   return g.status !== 'ok';
 };
+const nb27 = (p) => (p.endsWith('27') && neg27() !== 'emp' ? ' · ' + BIZ_N[neg27()] : '');
 function heroDonut(p, el) {
   const isG = BASE(p) === 'gas'; const grp = isG ? grupoDe : grupoDeI; const f = F[p]; const Y = YEAR(p);
   const g = dash.data(MODS[p]); el.replaceChildren();
@@ -670,7 +680,7 @@ function heroDonut(p, el) {
   const tot = rows.reduce((a, r) => a + r.importe, 0);
   const left = document.createElement('div');
   const l = document.createElement('p'); l.className = 'mv-label';
-  l.textContent = isG ? (f.grupo || f.mes || f.cat ? 'Gastos con la selección' : 'Gastos de ' + Y) : (f.grupo || f.mes || f.cat ? 'Ingresos con la selección' : (f.tipo === 'cob' ? 'Cobros de reservas ' + Y : f.tipo === 'ing' ? 'Ingresos propios de ' + Y : 'Todo lo cobrado en ' + Y));
+  l.textContent = isG ? (f.grupo || f.mes || f.cat ? 'Gastos con la selección' : 'Gastos de ' + Y + nb27(p)) : (f.grupo || f.mes || f.cat ? 'Ingresos con la selección' : (f.tipo === 'cob' ? 'Cobros de reservas ' + Y : f.tipo === 'ing' ? 'Ingresos propios de ' + Y : 'Todo lo cobrado en ' + Y) + nb27(p));
   const big = document.createElement('p'); big.className = 'big'; big.textContent = eur(tot);
   const sub = document.createElement('p'); sub.className = 'mv-sub';
   sub.textContent = isG ? `${rows.length} movimientos · incluye nóminas, impuestos, nave, software y cuotas de deuda` : (f.tipo === 'cob' ? `${rows.length} cobros · es dinero de los propietarios, no ingreso propio` : `${rows.length} movimientos · limpiezas, facturas, servicios a propietarios e inversiones`);
@@ -698,14 +708,14 @@ function grupoCards(p, el) {
   const g = dash.data(MODS[p]); el.replaceChildren();
   if (statusMsg(el, g, 'No se pudieron cargar los movimientos.')) return;
   const rows = rowsOf(p, true); const cam = cambios(); const m = new Map();
-  for (const r of rows) { const gr = grp(catKey(p, r, cam)); const o = m.get(gr.id) || {...gr, v: 0, n: 0}; o.v += r.importe; o.n += 1; m.set(gr.id, o); }
+  for (const r of rows) { const gr = grp(catKey(p, r, cam)); const o = m.get(gr.id) || {...gr, v: 0, cnt: 0}; o.v += r.importe; o.cnt += 1; m.set(gr.id, o); }
   const tot = [...m.values()].reduce((a, o) => a + o.v, 0) || 1;
   for (const o of [...m.values()].sort((a, b) => b.v - a.v)) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'mv-gc'; b.style.setProperty('--k', o.color); b.setAttribute('aria-pressed', String(f.grupo === o.id));
     const e = document.createElement('span'); e.className = 'e'; e.textContent = o.e;
     const n = document.createElement('span'); n.className = 'n'; n.textContent = o.n;
     const v = document.createElement('span'); v.className = 'v'; v.textContent = eur(o.v);
-    const pc = document.createElement('span'); pc.className = 'p'; pc.textContent = `${Math.round(o.v / tot * 100)} % · ${o.n} mov.`;
+    const pc = document.createElement('span'); pc.className = 'p'; pc.textContent = `${Math.round(o.v / tot * 100)} % · ${o.cnt} mov.`;
     b.append(e, n, v, pc);
     b.onclick = () => { f.grupo = f.grupo === o.id ? '' : o.id; f.cat = ''; f.prov = ''; f.n = 60; refresh(p); };
     el.append(b);
@@ -1428,8 +1438,10 @@ function r27Rows() {
   const g = dash.data('mensual27'); const m = pvModel(PV);
   if (g.status !== 'ok') return null;
   const real = {}; for (const r of g.data) real[r.mes] = r;
-  return MES.map((mm, i) => { const k = '2027-' + String(i + 1).padStart(2, '0'); const r = real[k]; return {i, mes: mm, real: r ? r.neto : null, prev: m ? m.rows[i].neto : null}; });
+  const n = neg27(); const D = m && n !== 'emp' ? pvBiz(m, n) : null;
+  return MES.map((mm, i) => { const k = '2027-' + String(i + 1).padStart(2, '0'); const r = real[k]; return {i, mes: mm, real: r ? r.neto : null, prev: m ? (D ? D.resM[i] : m.rows[i].neto) : null}; });
 }
+dash.draw('r27-title', (el) => { el.textContent = neg27() === 'emp' ? '2027 real' : '2027 real · ' + BIZ_N[neg27()]; });
 dash.draw('r27-vacio', (el) => { const g = dash.data('mensual27'); el.style.display = g.status === 'ok' && !g.data.length ? '' : 'none'; });
 dash.draw('r27-chart', (el) => {
   el.replaceChildren();
@@ -1476,7 +1488,9 @@ dash.draw('r27-tabla', (el) => {
 {
   const h = (location.hash || '').replace('#', '');
   const TABS = {'2026': 'resumen', resumen: 'resumen', '2026-ingresos': 'ing', ingresos: 'ing', '2026-gastos': 'gas', gastos: 'gas', '2027': 'r27', '2027-ingresos': 'ing27', '2027-gastos': 'gas27'};
-  if (TABS[h] || !h) irA(TABS[h] || 'resumen');
+  const m27 = h.match(/^2027-(vacacional|limpieza|mantenimiento)(?:-(ingresos|gastos))?$/);
+  if (m27) irA(m27[2] === 'ingresos' ? 'ing27' : m27[2] === 'gastos' ? 'gas27' : 'r27', null, null, {vacacional: 'vac', limpieza: 'lim', mantenimiento: 'man'}[m27[1]]);
+  else if (TABS[h] || !h) irA(TABS[h] || 'resumen', null, null, h === '2027' ? 'emp' : undefined);
   else if (h === 'prevision-2027') irA('prev', 'emp');
   else {
     const mm = h.match(/^prevision-(vacacional|limpieza|mantenimiento)(?:-(ingresos|gastos))?$/);
