@@ -169,6 +169,22 @@ tr.mv-chg td{background:color-mix(in srgb,var(--color-warn) 12%,transparent)}
 .pe-grid input{width:100%;flex:none}
 .pe-pen{all:unset;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
 .pe-pen:hover,.mv-pm button.pn:hover{text-decoration:underline}
+.tx-list{display:grid;gap:0}
+.tx-row{display:grid;grid-template-columns:86px minmax(0,1fr) auto auto;gap:4px 14px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--color-border-line)}
+.tx-row .f{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);font-variant-numeric:tabular-nums}
+.tx-row .d{min-width:0}
+.tx-row .d b{font-weight:500;display:block;overflow-wrap:anywhere}
+.tx-row .d span{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:2px;align-items:center}
+.tx-row .a{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tx-row .a .o{display:block;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);text-decoration:line-through}
+.tx-row .a .o.nt{text-decoration:none}
+.tx-row.edit{background:color-mix(in srgb,var(--color-ok) 7%,transparent)}
+.tx-row.pend{background:color-mix(in srgb,var(--color-warn) 9%,transparent)}
+.tx-ed{grid-column:1/-1;display:grid;gap:10px;padding:12px;margin-top:6px;border:2px solid var(--color-fg);border-radius:12px;background:var(--color-panel)}
+.tx-ed .rw{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.tx-ed label{display:grid;gap:4px;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.tx-ed .split{font-size:var(--cds-font-size-body)}
+@media (max-width:640px){.tx-row{grid-template-columns:minmax(0,1fr) auto}.tx-row .f{grid-column:1/-1}}
 </style>
 
 <div class="mv" id="mv">
@@ -420,18 +436,19 @@ tr.mv-chg td{background:color-mix(in srgb,var(--color-warn) 12%,transparent)}
 
   <section class="mv-sec" data-vista="r27" id="r27" hidden>
     <div><h2 class="mv-h" data-draw="r27-title">2027 real</h2><p class="mv-sub">Lo que ha pasado de verdad en 2027, con los movimientos que llegan cada día desde Holded, frente a la previsión.</p></div>
+    <div class="mv-card" data-draw="r27-movs"></div>
     <p class="mv-note" data-draw="r27-vacio">Todavía no hay movimientos de 2027. Este módulo se irá rellenando solo cada día con las transacciones que lleguen de Holded.</p>
     <div class="mv-kpis">
       <div class="mv-kpi" style="--k:var(--color-ok)"><p class="mv-label">Ingresos propios</p><div class="mv-kv" data-draw="k27-ing">—</div><p class="mv-ks">Facturas y limpiezas cobradas</p></div>
-      <div class="mv-kpi" style="--k:var(--color-ok)"><p class="mv-label">Retenido de reservas</p><div class="mv-kv" data-draw="k27-ret">—</div><p class="mv-ks">Cobrado menos pagado a propietarios y portales</p></div>
+      <div class="mv-kpi" style="--k:var(--color-ok)"><p class="mv-label">Cobros por repartir</p><div class="mv-kv" data-draw="k27-ret">—</div><p class="mv-ks">Cobros de reservas sin indicar aún la parte de la empresa</p></div>
       <div class="mv-kpi" style="--k:var(--color-bad)"><p class="mv-label">Gastos</p><div class="mv-kv" data-draw="k27-gas">—</div><p class="mv-ks">Nóminas, nave, impuestos, suscripciones…</p></div>
       <div class="mv-kpi" style="--k:var(--color-warn)"><p class="mv-label">Cuotas de deuda</p><div class="mv-kv" data-draw="k27-deu">—</div><p class="mv-ks">Préstamos y amortizaciones</p></div>
-      <div class="mv-kpi k-res" style="--k:var(--color-ok)"><p class="mv-label">Resultado real</p><div class="mv-kv" data-draw="k27-res">—</div><p class="mv-ks">Ingresos + retenido − gastos − deuda</p></div>
+      <div class="mv-kpi k-res" style="--k:var(--color-ok)"><p class="mv-label">Resultado real</p><div class="mv-kv" data-draw="k27-res">—</div><p class="mv-ks">Ingresos de la empresa − gastos − cuotas</p></div>
     </div>
     <div class="mv-card"><p class="mv-label">Real frente a previsto, mes a mes (resultado de cada mes)</p><div class="mv-chart" data-draw="r27-chart"></div></div>
     <div class="mv-card mv-wrap"><div data-draw="r27-tabla"></div></div>
     <div class="mv-card"><p class="mv-label">En qué se va el dinero en 2027 (las ocho categorías mayores)</p><div class="mv-cats" data-draw="cats27"></div></div>
-    <p class="mv-sub">El previsto sale de la pestaña Previsión 2027. El real cuenta igual que en 2026: lo que se queda la empresa de las reservas más sus ingresos, menos gastos y cuotas.</p>
+    <p class="mv-sub">El previsto sale de Previsión 2027. El real cuenta solo el dinero de la empresa: ingresos propios y la parte de la empresa de cada cobro de reserva, menos gastos y cuotas. El dinero de los propietarios no cuenta.</p>
   </section>
   <section class="mv-sec" data-vista="ing27" id="mod-ing27" hidden>
     <div><h2 class="mv-h">Ingresos de 2027</h2><p class="mv-sub">Movimientos reales de 2027, que llegan cada día desde Holded. De dónde entra el dinero. Pulsa un grupo, un cliente o un mes para ver solo eso, y cambia la categoría de cualquier ingreso en su fila.</p></div>

@@ -97,6 +97,38 @@ for (const [suf, year] of [['', '2026'], ['27', '2027']]) {
   });
 }
 
+// 2027: números reales con tus ajustes (solo dinero de la empresa)
+const ent27ok = (r) => { const e = ENT_OF[neg27()]; return !e || r.entidad === e; };
+dash.calc('kpis27', {
+  inputs: ['mov27'],
+  fn: (rows) => {
+    const s = {ing: 0, gas: 0, deu: 0, cob: 0, pag: 0}; const r2 = (x) => Math.round(x * 100) / 100;
+    for (const r of rows) { if (r.entidad === 'personal' || !ent27ok(r)) continue; if (r.tipo === 'cob') s.cob += r.original; else if (s[r.tipo] !== undefined) s[r.tipo] += r.importe_emp; }
+    return [{ing: r2(s.ing), gas: r2(s.gas), deu: r2(s.deu), cob: r2(s.cob), pag: 0, retenido: r2(s.cob), resultado: r2(s.ing - s.gas - s.deu)}];
+  }
+});
+dash.calc('mensual27', {
+  inputs: ['mov27'],
+  fn: (rows) => {
+    const por = {}; const r2 = (x) => Math.round(x * 100) / 100;
+    for (const r of rows) {
+      if (r.entidad === 'personal' || !ent27ok(r)) continue;
+      const k = r.fecha.slice(0, 7); const o = (por[k] = por[k] || {i: 0, g: 0});
+      if (r.tipo === 'ing') o.i += r.importe_emp; else if (r.tipo === 'gas' || r.tipo === 'deu') o.g += r.importe_emp;
+    }
+    let acc = 0;
+    return Object.keys(por).sort().map((mes) => { const o = por[mes]; acc += o.i - o.g; return {mes, ingresos: r2(o.i), gastos: r2(o.g), neto: r2(o.i - o.g), acumulado: r2(acc)}; });
+  }
+});
+dash.calc('categorias27', {
+  inputs: ['mov27'],
+  fn: (rows) => {
+    const por = {};
+    for (const r of rows) { if (r.tipo !== 'gas' || r.entidad === 'personal' || !ent27ok(r)) continue; por[r.categoria] = (por[r.categoria] || 0) + r.importe_emp; }
+    return Object.entries(por).map(([categoria, importe]) => ({categoria, importe: Math.round(importe * 100) / 100})).sort((a, b) => b.importe - a.importe).slice(0, 8);
+  }
+});
+
 // ---- Dibujos ----
 const okRow = (id) => { const g = dash.data(id); return {g, row: g.status === 'ok' ? g.data[0] : null}; };
 
@@ -517,8 +549,27 @@ dash.loader('cambios', {fn: ({answer}) => parseRows(answer)});
 dash.loader('cats_extra', {fn: ({answer}) => parseRows(answer)});
 dash.loader('presup_edit', {fn: ({answer}) => parseRows(answer)});
 dash.loader('movs_gas', {fn: ({answer}) => parseMov(answer)});
+dash.loader('movs27', {fn: ({answer}) => parseMov(answer)});
+dash.loader('mov27_aj', {fn: ({answer}) => parseRows(answer)});
 
-const MODS = {ing: 'movs_ing', gas: 'movs_gas', ing27: 'movs_ing27', gas27: 'movs_gas27'};
+// ---- 2027: movimientos con tus ajustes (parte de la empresa, categoría, negocio) ----
+const TIPO_AJ = [['ing', 'Ingreso de la empresa'], ['cob', 'Cobro de reserva (por repartir)'], ['gas', 'Gasto'], ['deu', 'Cuota de deuda'], ['pag', 'Pago a propietario o portal (no cuenta)'], ['tri', 'Traspaso entre cuentas (no cuenta)']];
+dash.calc('mov27', {
+  inputs: ['movs27', 'mov27_aj'],
+  fn: (movs, ajs) => {
+    const aj = {}; for (const a of ajs || []) if (a.id) aj[a.id] = a;
+    return movs.map((r) => {
+      const a = aj[r.id];
+      const tipo = (a && a.tipo) || r.tipo || (r.importe >= 0 ? 'ing' : 'gas');
+      const emp = a && a.importe_empresa !== undefined && a.importe_empresa !== null && a.importe_empresa !== '' ? Math.abs(Number(a.importe_empresa)) : Math.abs(r.importe);
+      return {...r, original: r.importe, tipo, categoria: (a && a.categoria) || r.categoria, entidad: a && a.entidad !== undefined ? a.entidad : r.entidad, importe_emp: emp, ajustado: !!a, nota: (a && a.nota) || ''};
+    });
+  }
+});
+dash.calc('mov27_ing', {inputs: ['mov27'], fn: (rows) => rows.filter((r) => r.tipo === 'ing' || r.tipo === 'cob').map((r) => ({...r, importe: r.tipo === 'cob' ? r.original : r.importe_emp}))});
+dash.calc('mov27_gas', {inputs: ['mov27'], fn: (rows) => rows.filter((r) => r.tipo === 'gas' || r.tipo === 'deu').map((r) => ({...r, importe: r.importe_emp}))});
+
+const MODS = {ing: 'movs_ing', gas: 'movs_gas', ing27: 'mov27_ing', gas27: 'mov27_gas'};
 const MODULOS = Object.keys(MODS);
 const BASE = (p) => (p.startsWith('gas') ? 'gas' : 'ing');
 const YEAR = (p) => (p.endsWith('27') ? '2027' : '2026');
@@ -1433,6 +1484,99 @@ function pvDetailView(el, which) {
 dash.draw('pv-ing', (el) => pvDetailView(el, 'ing'));
 dash.draw('pv-gas', (el) => pvDetailView(el, 'gas'));
 
+// ---- 2027: lista de transacciones editables ----
+const TX = {id: '', n: 40, q: '', solo: ''};
+const TIPO_TXT = Object.fromEntries(TIPO_AJ);
+function txEditor(r, redraw) {
+  const box = pvmk('div', null, 'tx-ed');
+  const st = {tipo: r.tipo, emp: r.importe_emp, cat: r.categoria, ent: r.entidad || '', nota: r.nota};
+  const orig = Math.abs(r.original);
+  box.append(pvmk('p', `Importe original del banco: ${eur2(r.original)} · ${fechaCorta(r.fecha)} · ${r.banco}`, 'mv-sub'));
+  const row1 = pvmk('div', null, 'rw');
+  const lab = (t, el) => { const l = pvmk('label'); l.append(pvmk('span', t), el); return l; };
+  const sT = document.createElement('select'); sT.className = 'dash-select';
+  for (const [v, l] of TIPO_AJ) sT.add(new Option(l, v)); sT.value = st.tipo;
+  const iE = pvmk('input', null, 'mv-q'); iE.type = 'number'; iE.step = 'any'; iE.min = '0'; iE.value = String(Math.round(st.emp * 100) / 100); iE.style.maxWidth = '150px';
+  const split = pvmk('p', '', 'split');
+  const upd = () => {
+    const e = Number(iE.value) || 0; st.emp = e;
+    const cuenta = ['ing', 'gas', 'deu'].includes(st.tipo);
+    iE.disabled = !cuenta && st.tipo !== 'cob';
+    split.textContent = st.tipo === 'cob' ? 'Indica la parte de la empresa y elige «Ingreso de la empresa» para que cuente. Mientras sea «Cobro de reserva», queda por repartir y no cuenta.'
+      : !cuenta ? 'Este movimiento no cuenta en los números de la empresa.'
+      : `De ${eur2(orig)}, ${st.tipo === 'ing' ? 'la empresa se queda' : 'la empresa paga'} ${eur2(e)}` + (orig - e > 0.005 ? ` · el resto (${eur2(orig - e)}) no es de la empresa y no cuenta.` : '.');
+  };
+  sT.onchange = () => { st.tipo = sT.value; upd(); };
+  iE.oninput = upd;
+  row1.append(lab('Qué es', sT), lab('Parte de la empresa (€)', iE));
+  const row2 = pvmk('div', null, 'rw');
+  const cats = [...new Set([...catList('ing27'), ...catList('gas27'), st.cat])].filter(Boolean).sort((a, b) => a.localeCompare(b, 'es'));
+  const sC = mkSelect(cats.map((c) => [c, c]), st.cat, (v) => { st.cat = v; });
+  const sE = mkSelect([['', 'Sin negocio'], ...Object.entries(ENT_N)], st.ent, (v) => { st.ent = v; });
+  const iN = pvmk('input', null, 'mv-q'); iN.type = 'text'; iN.placeholder = 'Nota (opcional)'; iN.value = st.nota; iN.oninput = () => { st.nota = iN.value; };
+  row2.append(lab('Categoría', sC), lab('Negocio', sE), lab('Nota', iN));
+  const bt = pvmk('div', null, 'mv-subs'); const msg = pvmk('p', '', 'mv-sub');
+  const sv = pvmk('button', 'Guardar', 'mv-btn mv-primary'); sv.type = 'button';
+  sv.onclick = async () => {
+    sv.disabled = true; sv.textContent = 'Guardando…';
+    const doc = {id: r.id, tipo: st.tipo, importe_empresa: Math.abs(Number(iE.value) || 0), categoria: st.cat, entidad: st.ent, nota: st.nota.trim(), original: r.original, fecha: r.fecha, banco: r.banco, descripcion: r.descripcion, en: new Date().toISOString()};
+    try { const db = await mvDB(); await db.doc(`data/mov27/ajustes/${r.id}`).set(doc); TX.id = ''; redraw(); } catch { sv.disabled = false; sv.textContent = 'Guardar'; msg.textContent = 'No se pudo guardar. Revisa la conexión.'; msg.className = 'mv-sub err'; }
+  };
+  bt.append(sv);
+  if (r.ajustado) { const rv = pvmk('button', 'Quitar el ajuste', 'mv-btn'); rv.type = 'button'; rv.onclick = async () => { try { const db = await mvDB(); await db.doc(`data/mov27/ajustes/${r.id}`).delete(); TX.id = ''; redraw(); } catch { msg.textContent = 'No se pudo quitar.'; } }; bt.append(rv); }
+  const cl = pvmk('button', 'Cerrar', 'mv-btn'); cl.type = 'button'; cl.onclick = () => { TX.id = ''; redraw(); }; bt.append(cl);
+  upd();
+  box.append(row1, split, row2, bt, msg);
+  return box;
+}
+dash.draw('r27-movs', (el) => {
+  el.replaceChildren();
+  const g = dash.data('mov27');
+  if (g.status === 'loading') { el.append(pvmk('p', 'Cargando transacciones…', 'mv-sub')); return; }
+  if (g.status !== 'ok') { el.append(pvmk('p', 'No se pudieron cargar las transacciones.', 'mv-sub')); return; }
+  const redraw = () => dash.draw('r27-movs');
+  const all = g.data.filter((r) => r.entidad !== 'personal' && ent27ok(r));
+  const pend = all.filter((r) => r.tipo === 'cob');
+  const head = pvmk('div', null, 'mv-pd'); head.style.marginBottom = '8px';
+  const t = pvmk('div'); t.append(pvmk('p', 'Transacciones de 2027' + (neg27() !== 'emp' ? ' · ' + BIZ_N[neg27()] : ''), 'mv-h'), pvmk('p', 'Pulsa ✏️ para cambiar qué es, la parte de la empresa, la categoría o el negocio. El importe original del banco se guarda siempre.', 'mv-sub'));
+  head.append(t); el.append(head);
+  if (!all.length) { el.append(pvmk('p', 'Aquí aparecerán todas las transacciones desde el 1 de enero de 2027, en cuanto lleguen de Holded.', 'mv-empty')); return; }
+  const fl = pvmk('div', null, 'mv-filters'); fl.style.marginBottom = '6px';
+  const q = pvmk('input', null, 'mv-q'); q.type = 'search'; q.placeholder = 'Buscar (descripción, importe…)'; q.value = TX.q;
+  q.oninput = () => { TX.q = q.value; TX.n = 40; clearTimeout(q._t); q._t = setTimeout(() => { redraw(); const nq = el.querySelector('input[type=search]'); if (nq) { nq.focus(); nq.setSelectionRange(nq.value.length, nq.value.length); } }, 250); };
+  const sel = document.createElement('select'); sel.className = 'dash-select';
+  for (const [v, l] of [['', 'Todas'], ['pend', `Por repartir (${pend.length})`], ['edit', 'Editadas'], ['noedit', 'Sin editar']]) sel.add(new Option(l, v));
+  sel.value = TX.solo; sel.onchange = () => { TX.solo = sel.value; TX.n = 40; redraw(); };
+  fl.append(q, sel); el.append(fl);
+  if (pend.length) el.append(pvmk('p', `⚠️ Hay ${pend.length} cobros de reservas por repartir (${eur(pend.reduce((a, r) => a + r.original, 0))}). Indica en cada uno cuánto es de la empresa para que cuente en tus números.`, 'mv-note'));
+  const qq = TX.q.trim().toLowerCase();
+  const rows = all.filter((r) => (TX.solo === 'pend' ? r.tipo === 'cob' : TX.solo === 'edit' ? r.ajustado : TX.solo === 'noedit' ? !r.ajustado : true) && (!qq || `${r.descripcion} ${r.categoria} ${r.original} ${r.banco}`.toLowerCase().includes(qq)));
+  const list = pvmk('div', null, 'tx-list');
+  for (const r of rows.slice(0, TX.n)) {
+    const cuenta = ['ing', 'gas', 'deu'].includes(r.tipo);
+    const row = pvmk('div', null, 'tx-row' + (r.tipo === 'cob' ? ' pend' : r.ajustado ? ' edit' : ''));
+    const d = pvmk('div', null, 'd'); d.append(pvmk('b', limpia(r.descripcion)));
+    const info = pvmk('span');
+    info.append(pvmk('span', r.banco, 'mv-chip'), pvmk('span', TIPO_TXT[r.tipo] || r.tipo, 'mv-chip' + (r.tipo === 'cob' ? ' warn' : '')), pvmk('span', r.categoria), pvmk('span', ENT_N[r.entidad] || 'Sin negocio'));
+    if (r.ajustado) info.append(pvmk('span', 'editada', 'mv-chip'));
+    if (r.nota) info.append(pvmk('span', '📝 ' + r.nota));
+    d.append(info);
+    const a = pvmk('div', null, 'a');
+    const sg = r.tipo === 'ing' ? 1 : -1;
+    if (cuenta) {
+      const v = pvmk('div', (sg > 0 ? '+' : '−') + eur2(r.importe_emp)); v.style.fontWeight = '600'; v.style.color = sg > 0 ? 'var(--color-ok)' : 'var(--color-bad)'; a.append(v);
+      if (Math.abs(Math.abs(r.original) - r.importe_emp) > 0.005) a.append(pvmk('span', 'original ' + eur2(r.original), 'o'));
+    } else { a.append(pvmk('div', eur2(r.original))); a.append(pvmk('span', r.tipo === 'cob' ? 'por repartir' : 'no cuenta', 'o nt')); }
+    const b = pvmk('button', '✏️', 'mv-btn'); b.type = 'button'; b.title = 'Editar'; b.onclick = () => { TX.id = TX.id === r.id ? '' : r.id; redraw(); };
+    row.append(pvmk('div', fechaCorta(r.fecha), 'f'), d, a, b);
+    if (TX.id === r.id) row.append(txEditor(r, redraw));
+    list.append(row);
+  }
+  el.append(list);
+  el.append(pvmk('p', `Mostrando ${Math.min(TX.n, rows.length)} de ${rows.length} transacciones`, 'mv-sub'));
+  if (rows.length > TX.n) { const m = pvmk('button', 'Ver más', 'mv-btn'); m.type = 'button'; m.onclick = () => { TX.n += 60; redraw(); }; el.append(m); }
+});
+
 // ---- 2027 real frente a previsto ----
 function r27Rows() {
   const g = dash.data('mensual27'); const m = pvModel(PV);
@@ -1442,7 +1586,7 @@ function r27Rows() {
   return MES.map((mm, i) => { const k = '2027-' + String(i + 1).padStart(2, '0'); const r = real[k]; return {i, mes: mm, real: r ? r.neto : null, prev: m ? (D ? D.resM[i] : m.rows[i].neto) : null}; });
 }
 dash.draw('r27-title', (el) => { el.textContent = neg27() === 'emp' ? '2027 real' : '2027 real · ' + BIZ_N[neg27()]; });
-dash.draw('r27-vacio', (el) => { const g = dash.data('mensual27'); el.style.display = g.status === 'ok' && !g.data.length ? '' : 'none'; });
+dash.draw('r27-vacio', (el) => { el.style.display = 'none'; });
 dash.draw('r27-chart', (el) => {
   el.replaceChildren();
   const rows = r27Rows(); if (!rows) return;
