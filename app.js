@@ -36,7 +36,8 @@ dash.calc('caja', {
     const anticipos = aj.anticipos_2027 || 0;
     const deuda = aj.deuda_propietarios || 0;
     const sync = saldos.map((s) => s.sincronizada).filter(Boolean).sort().pop() || '';
-    return [{saldo_bancos: r2(total), anticipos_2027: anticipos, deuda_propietarios: deuda, caja_propia: r2(total - anticipos - deuda), sincronizada: sync}];
+    return [{saldo_bancos: r2(total), anticipos_2027: anticipos, deuda_propietarios: deuda, caja_propia: r2(total - anticipos - deuda), sincronizada: sync,
+      pendiente_dic: aj.pendiente_dic || 0, pendiente_txt: (ajustes.find((a) => a.clave === 'pendiente_dic') || {}).nota || '', inicio27: r2(total - (aj.mov_2027 || 0) - (aj.pendiente_dic || 0))}];
   }
 });
 const ENT_OF = {vac: 'vacacional', lim: 'limpieza', man: 'mantenimiento'};
@@ -969,7 +970,7 @@ function pvModel(P) {
   if (bs.status !== 'ok' || !bs.data[0] || cj.status !== 'ok' || !cj.data[0]) return null;
   const B = bs.data[0]; const C = cj.data[0]; const SS = 1.32;
   const g = P.g / 100, cc = P.c / 100, rate = B.margen26 + P.dm / 100;
-  const open = C.saldo_bancos - B.anticipos * (1 - B.margen26);
+  const open = C.inicio27 - B.anticipos * (1 - B.margen26);
   const r = P.rate / 100 / 12, n = P.years * 12;
   const pmt = P.loan > 0 ? (r > 0 ? P.loan * r / (1 - Math.pow(1 + r, -n)) : P.loan / n) : 0;
   const rows = []; let cajaSin = open, caja = open;
@@ -1019,7 +1020,7 @@ function pvModel(P) {
   const nb = B.cash26 || []; const nbT = nb.reduce((a, b) => a + b, 0);
   const Rst = rows.map((r) => (r.neg.vacMargen || 0) + (r.neg.limBase || 0) + (r.neg.limExtra || 0));
   const Rtot = Rst.reduce((a, b) => a + b, 0);
-  let bk = C.saldo_bancos, bkc = C.saldo_bancos;
+  let bk = C.inicio27, bkc = C.inicio27;
   for (let i = 0; i < 12; i++) {
     const r = rows[i]; const cob = nbT > 0 && nb.length === 12 ? Rtot * nb[i] / nbT : Rst[i];
     r.adelanto = cob - Rst[i]; bk += r.neto + r.adelanto; bkc += r.neto + r.adelanto + r.prest; r.banco = bk; r.bancoCon = bkc;
@@ -1032,7 +1033,7 @@ function pvModel(P) {
   const need = Math.max(0, P.buffer - minSin.cajaSin);
   const firstLow = rows.find((x) => x.cajaSin < P.buffer);
   return {rows, open, minSin, minCon, total, need, rec: Math.ceil(need / 5000) * 5000, firstLow, pmt, B, P,
-    banco0: C.saldo_bancos, minBk, needBk, recBk: Math.ceil(needBk / 5000) * 5000};
+    banco0: C.inicio27, bancoHoy: C.saldo_bancos, pend: C.pendiente_dic, pendTxt: C.pendiente_txt, minBk, needBk, recBk: Math.ceil(needBk / 5000) * 5000};
 }
 const pvPct = new Intl.NumberFormat('es-ES', {maximumFractionDigits: 1});
 dash.draw('pv-verdict', (el) => {
@@ -1048,7 +1049,9 @@ dash.draw('pv-verdict', (el) => {
   hd.textContent = !needs ? `En el banco nunca bajarás de ${eur(low.banco)} (${MES_LARGO[low.i]}).` : `Haría falta un préstamo de unos ${eur(m.recBk)} para llegar bien a ${MES_LARGO[low.i]}.`;
   const tx = document.createElement('p'); tx.className = 'tx';
   const b = (s) => { const x = document.createElement('b'); x.textContent = s; return x; };
-  tx.append('Cuenta que los huéspedes pagan antes de llegar (las no reembolsables al reservar y las reembolsables 30 días antes). Hoy tienes ', b(eur(m.banco0)), ' en el banco. ');
+  tx.append('Cuenta que los huéspedes pagan antes de llegar (las no reembolsables al reservar y las reembolsables 30 días antes). ');
+  if (m.pend > 0) tx.append('Hoy hay ', b(eur(m.bancoHoy)), ' en el banco y faltan por pagar unos ', b(eur(m.pend)), ` de diciembre (${m.pendTxt}): 2027 empezaría con `, b(eur(m.banco0)), '. ');
+  else tx.append('2027 empieza con ', b(eur(m.banco0)), ' en el banco. ');
   tx.append('Ojo: parte de ese dinero es de propietarios. Sin él, tu caja propia llegaría a ', b(eur(m.minSin.cajaSin)), ` en ${MES_LARGO[m.minSin.i]}. `);
   tx.append('El resultado del año sería de ', b(eur(m.total)), '.');
   const kp = document.createElement('div'); kp.className = 'pv-kp';
