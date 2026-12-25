@@ -369,7 +369,8 @@ dash.calc('base26', {
     return [{
       props: (props || []).map((p) => { const src = pe[p.nombre] || p; return {nombre: p.nombre, nueva: !!p.nueva, meses: Array.from({length: 12}, (_, i) => Number(src['m' + (i + 1)]) || 0)}; }), ingCat, limDir: limDir.map(r2), limSS: limSS.map(r2),
       costs27: costs27.map(r2), res26: r2(ingTot + retReal - gasTot - pend), gross26: r2(gross26), margen26: retReal / gross26,
-      ing26: r2(ingTot), gas26: r2(gasTot + pend), anticipos: adv, w: w.map((x) => x / wt), costs: c2.map(r2)
+      ing26: r2(ingTot), gas26: r2(gasTot + pend), anticipos: adv, w: w.map((x) => x / wt), costs: c2.map(r2),
+      cash26: months.map((m) => r2(sum(by(m), 'cob') - sum(by(m), 'pag')))
     }];
   }
 });
@@ -1013,12 +1014,25 @@ function pvModel(P) {
     let cs = open, cc2 = open;
     for (let i = 0; i < 12; i++) { const r = rows[i]; r.ajuste = Math.abs(adj[i]) < 0.5 ? 0 : adj[i]; r.neto += r.ajuste; cs += r.neto; cc2 += r.neto + r.prest; r.cajaSin = cs; r.caja = cc2; }
   } catch (e) { console.error(e); for (const r of rows) r.ajuste = 0; }
+  // Dinero en el banco: los huéspedes pagan antes de la estancia (no reembolsables al reservar, reembolsables 30 días antes).
+  // Se reparte lo que deja cada reserva según cuándo entró de verdad el dinero en 2026 (cobros menos pagos a propietarios).
+  const nb = B.cash26 || []; const nbT = nb.reduce((a, b) => a + b, 0);
+  const Rst = rows.map((r) => (r.neg.vacMargen || 0) + (r.neg.limBase || 0) + (r.neg.limExtra || 0));
+  const Rtot = Rst.reduce((a, b) => a + b, 0);
+  let bk = C.saldo_bancos, bkc = C.saldo_bancos;
+  for (let i = 0; i < 12; i++) {
+    const r = rows[i]; const cob = nbT > 0 && nb.length === 12 ? Rtot * nb[i] / nbT : Rst[i];
+    r.adelanto = cob - Rst[i]; bk += r.neto + r.adelanto; bkc += r.neto + r.adelanto + r.prest; r.banco = bk; r.bancoCon = bkc;
+  }
+  const minBk = rows.reduce((a, x) => (x.banco < a.banco ? x : a), rows[0]);
+  const needBk = Math.max(0, P.buffer - minBk.banco);
   const minSin = rows.reduce((a, x) => (x.cajaSin < a.cajaSin ? x : a), rows[0]);
   const minCon = rows.reduce((a, x) => (x.caja < a.caja ? x : a), rows[0]);
   const total = rows.reduce((a, x) => a + x.neto, 0);
   const need = Math.max(0, P.buffer - minSin.cajaSin);
   const firstLow = rows.find((x) => x.cajaSin < P.buffer);
-  return {rows, open, minSin, minCon, total, need, rec: Math.ceil(need / 5000) * 5000, firstLow, pmt, B, P};
+  return {rows, open, minSin, minCon, total, need, rec: Math.ceil(need / 5000) * 5000, firstLow, pmt, B, P,
+    banco0: C.saldo_bancos, minBk, needBk, recBk: Math.ceil(needBk / 5000) * 5000};
 }
 const pvPct = new Intl.NumberFormat('es-ES', {maximumFractionDigits: 1});
 dash.draw('pv-verdict', (el) => {
@@ -1026,22 +1040,22 @@ dash.draw('pv-verdict', (el) => {
   const bs = dash.data('base26');
   el.classList.toggle('dash-skeleton', bs.status === 'loading');
   const m = pvModel(PV); if (!m) { if (bs.status === 'error') el.textContent = 'No se pudo calcular la previsión.'; return; }
-  const low = m.minSin; const needs = m.minSin.cajaSin < PV.buffer;
-  const col = !needs ? 'var(--color-ok)' : (m.minSin.cajaSin < 0 ? 'var(--color-bad)' : 'var(--color-warn)');
+  const low = m.minBk; const needs = low.banco < PV.buffer;
+  const col = !needs ? 'var(--color-ok)' : (low.banco < 0 ? 'var(--color-bad)' : 'var(--color-warn)');
   el.style.setProperty('--k', col);
-  const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = !needs ? '✅ No hace falta préstamo' : (m.minSin.cajaSin < 0 ? '⚠️ La caja quedaría en negativo' : '🟡 Caja justa');
+  const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = !needs ? '✅ No hace falta préstamo' : (low.banco < 0 ? '⚠️ El banco quedaría en negativo' : '🟡 Banco justo');
   const hd = document.createElement('p'); hd.className = 'hd';
-  hd.textContent = !needs ? `El punto más bajo será ${eur(low.cajaSin)} en ${MES_LARGO[low.i]}.` : `Haría falta un préstamo de unos ${eur(m.rec)} para llegar bien a ${MES_LARGO[low.i]}.`;
+  hd.textContent = !needs ? `En el banco nunca bajarás de ${eur(low.banco)} (${MES_LARGO[low.i]}).` : `Haría falta un préstamo de unos ${eur(m.recBk)} para llegar bien a ${MES_LARGO[low.i]}.`;
   const tx = document.createElement('p'); tx.className = 'tx';
   const b = (s) => { const x = document.createElement('b'); x.textContent = s; return x; };
-  tx.append('2027 empieza con ', b(eur(m.open)), ' de caja propia (bancos menos lo que es de propietarios). ');
-  if (needs) tx.append(m.firstLow && m.firstLow.i === 0 ? 'Está por debajo del colchón de ' : `Desde ${MES_LARGO[m.firstLow.i]} baja del colchón de `, b(eur(PV.buffer)), '. ');
+  tx.append('Cuenta que los huéspedes pagan antes de llegar (las no reembolsables al reservar y las reembolsables 30 días antes). Hoy tienes ', b(eur(m.banco0)), ' en el banco. ');
+  tx.append('Ojo: parte de ese dinero es de propietarios. Sin él, tu caja propia llegaría a ', b(eur(m.minSin.cajaSin)), ` en ${MES_LARGO[m.minSin.i]}. `);
   tx.append('El resultado del año sería de ', b(eur(m.total)), '.');
   const kp = document.createElement('div'); kp.className = 'pv-kp';
   const mk = (a, v, s, c) => { const d = document.createElement('div'); d.style.setProperty('--k', c); const x = document.createElement('span'); x.textContent = a; const y = document.createElement('b'); y.textContent = v; const z = document.createElement('span'); z.textContent = s; d.append(x, y, z); kp.append(d); };
-  mk('Caja a 1 de enero', eur(m.open), 'dinero propio', 'var(--color-fg-muted)');
-  mk('Punto más bajo', eur(low.cajaSin), MES_LARGO[low.i], col);
-  mk('Caja a 31 de diciembre', eur(m.rows[11].cajaSin), 'sin préstamo', m.rows[11].cajaSin >= 0 ? 'var(--color-ok)' : 'var(--color-bad)');
+  mk('Banco, punto más bajo', eur(low.banco), MES_LARGO[low.i], col);
+  mk('Banco a 31 de diciembre', eur(m.rows[11].banco), 'con cobros anticipados', m.rows[11].banco >= 0 ? 'var(--color-ok)' : 'var(--color-bad)');
+  mk('Caja propia a 31 de diciembre', eur(m.rows[11].cajaSin), 'sin dinero de propietarios', m.rows[11].cajaSin >= 0 ? 'var(--color-ok)' : 'var(--color-bad)');
   mk('Resultado de 2027', eur(m.total), 'antes de préstamos', m.total >= 0 ? 'var(--color-ok)' : 'var(--color-bad)');
   el.append(tag, hd, tx, kp);
 });
@@ -1050,7 +1064,7 @@ dash.draw('pv-chart', (el) => {
   const bs = dash.data('base26'); el.classList.toggle('dash-skeleton', bs.status === 'loading');
   const m = pvModel(PV); if (!m) return;
   const W = Math.max(300, el.clientWidth || 640), H = 300, mg = {l: 48, r: 10, t: 14, b: 26};
-  const vals = m.rows.flatMap((x) => [x.cajaSin, x.caja, x.neto, 0, PV.buffer]);
+  const vals = m.rows.flatMap((x) => [x.cajaSin, x.banco, x.neto, 0, PV.buffer]);
   const lo = Math.min(...vals), hi = Math.max(...vals);
   const y = d3.scaleLinear().domain([lo - (hi - lo) * 0.05, hi + (hi - lo) * 0.05]).nice().range([H - mg.b, mg.t]);
   const x = d3.scaleBand().domain(m.rows.map((r) => r.mes)).range([mg.l, W - mg.r]).padding(0.25);
@@ -1067,13 +1081,15 @@ dash.draw('pv-chart', (el) => {
   }
   svg.append('g').selectAll('rect').data(m.rows).join('rect').attr('x', (r) => x(r.mes)).attr('width', x.bandwidth()).attr('y', (r) => y(Math.max(0, r.neto))).attr('height', (r) => Math.abs(y(r.neto) - y(0))).attr('rx', 3).style('fill', (r) => (r.neto >= 0 ? 'var(--color-ok)' : 'var(--color-bad)')).style('opacity', 0.45);
   const line = (key) => d3.line().x((r) => x(r.mes) + x.bandwidth() / 2).y((r) => y(r[key]));
-  svg.append('path').datum(m.rows).attr('fill', 'none').attr('stroke-width', 3).style('stroke', 'var(--color-fg)').attr('d', line('cajaSin'));
+  svg.append('path').datum(m.rows).attr('fill', 'none').attr('stroke-width', 3).style('stroke', dash.colors[0]).attr('d', line('banco'));
+  svg.append('g').selectAll('circle').data(m.rows).join('circle').attr('cx', (r) => x(r.mes) + x.bandwidth() / 2).attr('cy', (r) => y(r.banco)).attr('r', 3.5).style('fill', dash.colors[0]);
+  svg.append('path').datum(m.rows).attr('fill', 'none').attr('stroke-width', 2).attr('stroke-dasharray', '6 4').style('stroke', 'var(--color-fg)').attr('d', line('cajaSin'));
   svg.append('g').selectAll('circle').data(m.rows).join('circle').attr('cx', (r) => x(r.mes) + x.bandwidth() / 2).attr('cy', (r) => y(r.cajaSin)).attr('r', 3.5).style('fill', (r) => (r.cajaSin < PV.buffer ? (r.cajaSin < 0 ? 'var(--color-bad)' : 'var(--color-warn)') : 'var(--color-fg)'));
   const lg = document.createElement('div'); lg.className = 'lg'; lg.style.marginTop = '6px';
-  for (const [c, txt] of [['var(--color-fg)', 'Caja a final de mes'], ['var(--color-ok)', 'Mes con ganancia'], ['var(--color-bad)', 'Mes con pérdida']]) { const s = document.createElement('span'); const i = document.createElement('i'); i.style.background = c; s.append(i, txt); lg.append(s); }
+  for (const [c, txt] of [[dash.colors[0], 'Dinero en el banco'], ['var(--color-fg)', 'Caja propia (sin dinero de propietarios, discontinua)'], ['var(--color-ok)', 'Mes con ganancia'], ['var(--color-bad)', 'Mes con pérdida']]) { const s = document.createElement('span'); const i = document.createElement('i'); i.style.background = c; s.append(i, txt); lg.append(s); }
   const tip = document.createElement('div'); tip.className = 'mv-tip'; tip.hidden = true; el.style.position = 'relative';
   svg.append('g').selectAll('rect').data(m.rows).join('rect').attr('x', (r) => x(r.mes) - 3).attr('width', x.bandwidth() + 6).attr('y', mg.t).attr('height', H - mg.t - mg.b).attr('fill', 'transparent')
-    .on('pointermove', (ev, r) => { tip.hidden = false; tip.textContent = `${MES_LARGO[r.i]}: ${r.neto >= 0 ? '+' : ''}${eur(r.neto)} · caja ${eur(r.cajaSin)}`; const b = el.getBoundingClientRect(); tip.style.left = Math.min(W - 230, Math.max(0, ev.clientX - b.left + 8)) + 'px'; tip.style.top = Math.max(0, ev.clientY - b.top - 34) + 'px'; })
+    .on('pointermove', (ev, r) => { tip.hidden = false; tip.textContent = `${MES_LARGO[r.i]}: ${r.neto >= 0 ? '+' : ''}${eur(r.neto)} · banco ${eur(r.banco)} · caja propia ${eur(r.cajaSin)}`; const b = el.getBoundingClientRect(); tip.style.left = Math.min(W - 230, Math.max(0, ev.clientX - b.left + 8)) + 'px'; tip.style.top = Math.max(0, ev.clientY - b.top - 34) + 'px'; })
     .on('pointerleave', () => { tip.hidden = true; });
   el.append(lg, tip);
 });
@@ -1100,7 +1116,9 @@ dash.draw('pv-tabla', (el) => {
   line('Equipo nuevo', 'equipo', {sign: -1, color: true});
   if (m.rows.some((r) => r.ajuste)) line('Cambios a mano (partidas editadas o añadidas)', 'ajuste', {color: true});
   line('Neto del mes', 'neto', {sum: true, color: true, bold: true});
-  const tr = body.insertRow(); tr.className = 'sum'; const nm = tr.insertCell(); nm.className = 'nm'; nm.textContent = 'Caja a final de mes';
+  line('Cobros por adelantado (+) / estancias ya cobradas (−)', 'adelanto', {color: true});
+  line('Dinero en el banco a final de mes', 'banco', {sum: true, color: true, bold: true, noTotal: true});
+  const tr = body.insertRow(); tr.className = 'sum'; const nm = tr.insertCell(); nm.className = 'nm'; nm.textContent = 'Caja propia a final de mes';
   for (const r of m.rows) { const v = r.cajaSin; const td = tr.insertCell(); td.className = 'c cj' + (v < 0 ? ' neg' : ''); td.textContent = kfmt(v); td.style.background = v < 0 ? 'color-mix(in srgb, var(--color-bad) 14%, transparent)' : (v < PV.buffer ? 'color-mix(in srgb, var(--color-warn) 16%, transparent)' : 'color-mix(in srgb, var(--color-ok) 14%, transparent)'); td.style.borderRadius = '6px'; td.style.padding = '6px 2px'; }
   tr.insertCell();
   el.append(tb);
